@@ -53,11 +53,6 @@ const DIALOG_SCANNED_ATTRIBUTE = "data-w2k-dialog-scanned";
 const UNMARKED_BUTTON = `button:not([${PUSH_BUTTON_ATTRIBUTE}])`;
 const UNSCANNED_DIALOG = `[role="dialog"]:not([${DIALOG_SCANNED_ATTRIBUTE}])`;
 
-function markButton(button: DomElement): void {
-  const bordered = getComputedStyle(button).borderTopWidth !== "0px";
-  button.setAttribute(PUSH_BUTTON_ATTRIBUTE, String(bordered));
-}
-
 function markDialog(dialog: DomElement): void {
   const panel = firstOpaque(dialog);
   if (!panel) return;
@@ -65,11 +60,11 @@ function markDialog(dialog: DomElement): void {
   dialog.setAttribute(DIALOG_SCANNED_ATTRIBUTE, "");
 }
 
-function markSubtree(root: DomElement): void {
-  if (root.matches(UNMARKED_BUTTON)) markButton(root);
-  for (const button of root.querySelectorAll(UNMARKED_BUTTON)) markButton(button);
-  if (root.matches(UNSCANNED_DIALOG)) markDialog(root);
-  for (const dialog of root.querySelectorAll(UNSCANNED_DIALOG)) markDialog(dialog);
+function collect(root: DomElement, buttons: Map<DomElement, boolean>, dialogs: Set<DomElement>): void {
+  if (root.matches(UNMARKED_BUTTON)) buttons.set(root, false);
+  for (const button of root.querySelectorAll(UNMARKED_BUTTON)) buttons.set(button, false);
+  if (root.matches(UNSCANNED_DIALOG)) dialogs.add(root);
+  for (const dialog of root.querySelectorAll(UNSCANNED_DIALOG)) dialogs.add(dialog);
 }
 
 // The backdrop is translucent rgba(); the panel is the first opaque rgb() fill.
@@ -103,13 +98,19 @@ export function installChrome(): () => void {
       frame = 0;
       const nextActive = Boolean(getComputedStyle(document.body).getPropertyValue("--w2k-active"));
       if (nextActive) {
-        if (sweep || !active) {
-          markSubtree(document.body);
-        } else {
-          for (const root of added) if (root.isConnected) markSubtree(root);
-          for (const dialog of dialogs) {
-            if (dialog.isConnected && dialog.matches(UNSCANNED_DIALOG)) markDialog(dialog);
-          }
+        const buttons = new Map<DomElement, boolean>();
+        if (sweep || !active) collect(document.body, buttons, dialogs);
+        else for (const root of added) if (root.isConnected) collect(root, buttons, dialogs);
+
+        // Reading borders before changing attributes avoids invalidating styles between buttons.
+        for (const button of buttons.keys()) {
+          buttons.set(button, getComputedStyle(button).borderTopWidth !== "0px");
+        }
+        for (const [button, bordered] of buttons) {
+          button.setAttribute(PUSH_BUTTON_ATTRIBUTE, String(bordered));
+        }
+        for (const dialog of dialogs) {
+          if (dialog.isConnected && dialog.matches(UNSCANNED_DIALOG)) markDialog(dialog);
         }
       }
       active = nextActive;
