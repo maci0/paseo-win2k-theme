@@ -20,6 +20,7 @@ declare const document: {
   documentElement: DomElement;
   head: { append(node: StyleElement): void };
   createElement(tagName: "style"): StyleElement;
+  createTreeWalker(root: DomElement, whatToShow: number): { nextNode(): DomElement | null };
   querySelectorAll(selector: string): Iterable<DomElement>;
 };
 declare function getComputedStyle(element: DomElement): {
@@ -74,7 +75,8 @@ function isOpaque(element: DomElement): boolean {
 
 function firstOpaque(root: DomElement): DomElement | undefined {
   if (isOpaque(root)) return root;
-  for (const element of root.querySelectorAll("*")) {
+  const walker = document.createTreeWalker(root, 1); // SHOW_ELEMENT
+  for (let element = walker.nextNode(); element; element = walker.nextNode()) {
     if (isOpaque(element)) return element;
   }
   return undefined;
