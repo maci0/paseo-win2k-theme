@@ -7,6 +7,10 @@ interface StyleElement {
 }
 
 interface DomElement {
+  readonly nodeType: number;
+  readonly isConnected: boolean;
+  matches(selector: string): boolean;
+  closest(selector: string): DomElement | null;
   setAttribute(name: string, value: string): void;
   querySelectorAll(selector: string): Iterable<DomElement>;
 }
@@ -25,8 +29,14 @@ declare function getComputedStyle(element: DomElement): {
 };
 declare function requestAnimationFrame(callback: () => void): number;
 declare function cancelAnimationFrame(handle: number): void;
+interface DomMutation {
+  type: string;
+  target: DomElement;
+  addedNodes: Iterable<{ nodeType: number }>;
+}
+
 declare class MutationObserver {
-  constructor(callback: () => void);
+  constructor(callback: (records: DomMutation[]) => void);
   observe(
     target: DomElement,
     options: { childList?: boolean; subtree?: boolean; attributes?: boolean; attributeFilter?: string[] },
@@ -40,18 +50,26 @@ const DIALOG_SCANNED_ATTRIBUTE = "data-w2k-dialog-scanned";
 // buttons (the only <button>s Paseo draws with a border) and each dialog's
 // painted panel (role="dialog" wraps it in transparent layers). Each element
 // is measured once, and only while the chrome's style query matches.
-function markElements(): void {
-  if (!getComputedStyle(document.body).getPropertyValue("--w2k-active")) return;
-  for (const button of document.querySelectorAll(`button:not([${PUSH_BUTTON_ATTRIBUTE}])`)) {
-    const bordered = getComputedStyle(button).borderTopWidth !== "0px";
-    button.setAttribute(PUSH_BUTTON_ATTRIBUTE, String(bordered));
-  }
-  for (const dialog of document.querySelectorAll(`[role="dialog"]:not([${DIALOG_SCANNED_ATTRIBUTE}])`)) {
-    const panel = firstOpaque(dialog);
-    if (!panel) continue;
-    panel.setAttribute(DIALOG_PANEL_ATTRIBUTE, "");
-    dialog.setAttribute(DIALOG_SCANNED_ATTRIBUTE, "");
-  }
+const UNMARKED_BUTTON = `button:not([${PUSH_BUTTON_ATTRIBUTE}])`;
+const UNSCANNED_DIALOG = `[role="dialog"]:not([${DIALOG_SCANNED_ATTRIBUTE}])`;
+
+function markButton(button: DomElement): void {
+  const bordered = getComputedStyle(button).borderTopWidth !== "0px";
+  button.setAttribute(PUSH_BUTTON_ATTRIBUTE, String(bordered));
+}
+
+function markDialog(dialog: DomElement): void {
+  const panel = firstOpaque(dialog);
+  if (!panel) return;
+  panel.setAttribute(DIALOG_PANEL_ATTRIBUTE, "");
+  dialog.setAttribute(DIALOG_SCANNED_ATTRIBUTE, "");
+}
+
+function markSubtree(root: DomElement): void {
+  if (root.matches(UNMARKED_BUTTON)) markButton(root);
+  for (const button of root.querySelectorAll(UNMARKED_BUTTON)) markButton(button);
+  if (root.matches(UNSCANNED_DIALOG)) markDialog(root);
+  for (const dialog of root.querySelectorAll(UNSCANNED_DIALOG)) markDialog(dialog);
 }
 
 // The backdrop is translucent rgba(); the panel is the first opaque rgb() fill.
@@ -75,14 +93,47 @@ export function installChrome(): () => void {
   document.head.append(style);
 
   let frame = 0;
+  let sweep = true;
+  let active = false;
+  const added = new Set<DomElement>();
+  const dialogs = new Set<DomElement>();
   const schedule = () => {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      markElements();
+      const nextActive = Boolean(getComputedStyle(document.body).getPropertyValue("--w2k-active"));
+      if (nextActive) {
+        if (sweep || !active) {
+          markSubtree(document.body);
+        } else {
+          for (const root of added) if (root.isConnected) markSubtree(root);
+          for (const dialog of dialogs) {
+            if (dialog.isConnected && dialog.matches(UNSCANNED_DIALOG)) markDialog(dialog);
+          }
+        }
+      }
+      active = nextActive;
+      sweep = false;
+      added.clear();
+      dialogs.clear();
     });
   };
-  const observer = new MutationObserver(schedule);
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.target === document.documentElement) {
+        sweep = true;
+      } else if (record.type === "attributes") {
+        if (record.target.matches(UNSCANNED_DIALOG)) dialogs.add(record.target);
+      } else {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1) added.add(node as DomElement);
+        }
+        const dialog = record.target.closest?.(UNSCANNED_DIALOG);
+        if (dialog) dialogs.add(dialog);
+      }
+    }
+    if (sweep || added.size || dialogs.size) schedule();
+  });
   // Dialogs get role="dialog" in an attribute update after their nodes mount.
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["role"] });
   // Selecting a theme swaps the root class without adding nodes.

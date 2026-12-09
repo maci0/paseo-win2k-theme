@@ -90,6 +90,19 @@ test("frames the first opaque panel of a dialog whose role is set after mount", 
   expect(document.getElementById("panel")?.hasAttribute("data-w2k-dialog-panel")).toBe(true);
 });
 
+test("retries a transparent dialog when its opaque panel arrives later", async () => {
+  add('<div role="dialog" id="late-dialog"><div id="wrapper"></div></div>');
+  await settle();
+  const dialog = document.getElementById("late-dialog");
+  expect(dialog?.hasAttribute("data-w2k-dialog-scanned")).toBe(false);
+  document.getElementById("wrapper")?.insertAdjacentHTML(
+    "beforeend",
+    '<div id="late-panel" style="background-color: rgb(212, 208, 200)"></div>',
+  );
+  await settle();
+  expect(document.getElementById("late-panel")?.hasAttribute("data-w2k-dialog-panel")).toBe(true);
+});
+
 test("cleanup removes the stylesheet and stops marking", async () => {
   await cleanup();
   expect(document.head.querySelectorAll("style").length).toBe(0);
