@@ -2,6 +2,7 @@
   "id": "win2k-theme",
   "name": "Windows 2000",
   "description": "The Windows 2000 look for Paseo: Windows Standard colors, desktop blue, gradient title bars and 3D controls",
+  "icon": "assets/icon.png",
   "media": ["assets/screenshot-chat.png", "assets/screenshot-dialog.png"],
   "requirements": {
     "paseo": ">=0.15.3"
