@@ -1,4 +1,9 @@
-# Windows 2000 theme for Paseo
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="Windows 2000 theme for Paseo" width="410">
+  </picture>
+</h1>
 
 A [Paseo](https://paseo.sh) theme that makes the app look like Windows 2000: desktop blue behind raised windows, gradient title bars, 3D bevels, and the exact "Windows Standard" colors.
 
