@@ -21,6 +21,21 @@ async function settle(): Promise<void> {
   }
 }
 
+// Paseo writes the selected theme's colors as variables on the root element.
+const PALETTE = { "--colors-surface0": "#d4d0c8", "--colors-surface2": "#ffffff", "--colors-accent": "#0a246a" };
+function selectTheme(selected: boolean): void {
+  for (const [name, value] of Object.entries(PALETTE)) {
+    if (selected) document.documentElement.style.setProperty(name, value);
+    else document.documentElement.style.removeProperty(name);
+  }
+  // Paseo re-renders on a theme change; the chrome rechecks the palette on the next DOM change.
+  add("<div></div>");
+}
+
+function styleSheets(): string[] {
+  return [...document.head.querySelectorAll("style")].map((style) => style.textContent ?? "");
+}
+
 function add(html: string): void {
   document.body.insertAdjacentHTML("beforeend", html);
 }
@@ -59,9 +74,19 @@ test("registers the Windows Standard palette", () => {
   ]);
 });
 
-test("injects the chrome stylesheet scoped to the palette", () => {
-  const css = [...document.head.querySelectorAll("style")].map((style) => style.textContent).join("");
-  expect(css).toContain("@container style(--colors-surface0: #d4d0c8)");
+// Its :has() rules make Chrome restyle the whole page on sidebar focus, so it is absent under other themes.
+test("adds no stylesheet while another theme is selected", async () => {
+  await settle();
+  expect(styleSheets()).toEqual([]);
+});
+
+test("adds the chrome stylesheet while the palette is selected and removes it after", async () => {
+  selectTheme(true);
+  await settle();
+  expect(styleSheets().join("")).toContain("@container style(--colors-surface0: #d4d0c8)");
+  selectTheme(false);
+  await settle();
+  expect(styleSheets()).toEqual([]);
 });
 
 test("marks nothing while another theme is active", async () => {
@@ -71,7 +96,7 @@ test("marks nothing while another theme is active", async () => {
 });
 
 test("marks bordered buttons as push buttons once the theme is active", async () => {
-  document.body.style.setProperty("--w2k-active", "1");
+  selectTheme(true);
   add('<button id="push" style="border: 1px solid rgb(128, 128, 128)">OK</button>');
   add('<button id="row" style="border: 0">Row</button>');
   await settle();

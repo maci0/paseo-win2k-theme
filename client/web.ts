@@ -1,8 +1,9 @@
 import { Platform } from "react-native";
-import { CHROME_CSS, DIALOG_PANEL_ATTRIBUTE, PUSH_BUTTON_ATTRIBUTE } from "./chrome";
+import { CHROME_CSS, DIALOG_PANEL_ATTRIBUTE, PALETTE_VARIABLES, PUSH_BUTTON_ATTRIBUTE } from "./chrome";
 
 interface StyleElement {
   textContent: string | null;
+  readonly isConnected: boolean;
   remove(): void;
 }
 
@@ -82,12 +83,21 @@ function firstOpaque(root: DomElement): DomElement | undefined {
   return undefined;
 }
 
-/** Adds the window chrome on web and desktop; native apps get the palette only. */
+function paletteSelected(): boolean {
+  const root = getComputedStyle(document.documentElement);
+  return Object.entries(PALETTE_VARIABLES).every(([name, value]) => root.getPropertyValue(name).trim() === value);
+}
+
+/**
+ * Adds the window chrome on web and desktop; native apps get the palette only. The stylesheet is in the
+ * page only while this theme is selected: its :has() rules otherwise cost Chrome a full-page restyle
+ * whenever sidebar focus changes, under every theme.
+ */
 export function installChrome(): () => void {
   if (Platform.OS !== "web") return () => {};
   const style = document.createElement("style");
   style.textContent = CHROME_CSS;
-  document.head.append(style);
+  if (paletteSelected()) document.head.append(style);
 
   let frame = 0;
   let sweep = true;
@@ -98,7 +108,9 @@ export function installChrome(): () => void {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      const nextActive = Boolean(getComputedStyle(document.body).getPropertyValue("--w2k-active"));
+      const nextActive = paletteSelected();
+      if (nextActive && !style.isConnected) document.head.append(style);
+      if (!nextActive && style.isConnected) style.remove();
       if (nextActive) {
         const buttons = new Map<DomElement, boolean>();
         if (sweep || !active) collect(document.body, buttons, dialogs);

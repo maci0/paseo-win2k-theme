@@ -38,8 +38,19 @@ export const PUSH_BUTTON_ATTRIBUTE = "data-w2k-push";
 export const DIALOG_PANEL_ATTRIBUTE = "data-w2k-dialog-panel";
 const PUSH = `[${PUSH_BUTTON_ATTRIBUTE}="true"]:not(${TAB}):not(${HEADER} *)`;
 
+/** The palette's root variables as Paseo writes them: this theme is selected when all three match. */
+export const PALETTE_VARIABLES: Readonly<Record<string, string>> = {
+  "--colors-surface0": "#d4d0c8",
+  "--colors-surface2": "#ffffff",
+  "--colors-accent": "#0a246a",
+};
+
+const PALETTE_QUERY = Object.entries(PALETTE_VARIABLES)
+  .map(([name, value]) => `style(${name}: ${value})`)
+  .join(" and ");
+
 export const CHROME_CSS = `
-@container style(--colors-surface0: #d4d0c8) and style(--colors-surface2: #ffffff) and style(--colors-accent: #0a246a) {
+@container ${PALETTE_QUERY} {
   body {
     --w2k-face: #d4d0c8;
     --w2k-hilight: #ffffff;
@@ -67,8 +78,6 @@ export const CHROME_CSS = `
     --paseo-ui-font: Tahoma, "MS Sans Serif", "Microsoft Sans Serif", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
     cursor: ${ARROW_CURSOR};
-    /* Read by client/web.ts to tell whether this query matches. */
-    --w2k-active: 1;
   }
 
   /* body, not #root: dialogs mount in their own <body> child. */

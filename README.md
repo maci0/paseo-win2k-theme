@@ -49,7 +49,7 @@ Every value comes from the `HKCU\Control Panel\Colors` defaults, as recorded in 
 
 ## How it works
 
-`addTheme` takes those eight colors. On web and desktop the client entry also adds a stylesheet ([client/chrome.ts](client/chrome.ts)). Every rule sits inside a CSS style query on the theme's own color variables, so it applies only while this theme is selected and switching themes removes it without a reload. The same query overrides the shades Paseo derives badly for this palette: text on the accent is white, sidebar hover is button face and selection is navy.
+`addTheme` takes those eight colors. On web and desktop the client entry also adds a stylesheet ([client/chrome.ts](client/chrome.ts)). The stylesheet is in the page only while this theme is selected, checked against the theme's color variables on the root element when the page changes, and every rule also sits inside a CSS style query on those variables, so switching themes adds or removes it without a reload. Under other themes it costs nothing; left in place, its `:has()` selectors made Chrome restyle the whole page (about 50 ms) whenever focus moved in the sidebar. The same query overrides the shades Paseo derives badly for this palette: text on the accent is white, sidebar hover is button face and selection is navy.
 
 CSS cannot select on computed styles, so [client/web.ts](client/web.ts) watches the DOM and marks two things: `<button>`s Paseo draws with a border (push buttons), and the opaque panel inside each `role="dialog"`. It does nothing while another theme is selected.
 
