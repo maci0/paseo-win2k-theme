@@ -38,3 +38,9 @@ Append only. A reversal is a new entry.
 - **Why:** under any other theme the stylesheet's `:has()` selectors (`#root:has([data-testid^="sidebar-"]:focus-within)`, `div:has(> [data-testid="sidebar-footer"])` and others) still made Chrome invalidate the whole page. In Paseo 0.20.2 web with the default Light theme, a trace of clicking Schedules in the sidebar showed two style recalculations of about 11,300 elements, 52 ms each, with "Affected by :has()" invalidations. With only this stylesheet disabled in the page, opening a plugin swarm from a sidebar popover went from 78 to 109 ms to 29 to 31 ms.
 - **Who asked:** Marcel W. Wysocki, choosing "Fix, commit to main and push" after the cost was traced to this plugin while measuring paseo-swarm.
 - **Verification:** `bun test` passes 8 of 8; the two new tests (no stylesheet under another theme; added on select and removed on switch back) and the marking tests failed against 0.2.4 first. `bun run typecheck` passes for both projects; `oxlint` over `index.client.ts`, `client/` and `tests/` exits 0 with no diagnostics.
+
+## 2026-12-24: type check with Bun 1.5
+
+- **What:** `bun run typecheck` runs `bun check` for both projects instead of `tsc --noEmit`. `@types/bun` is 1.5.0 and the `typescript` dev dependency is gone.
+- **Who asked:** Marcel W. Wysocki, to move the JavaScript projects to Bun 1.5 and its built-in tools.
+- **Verification:** `bun check` and TypeScript 5.9.3 both report no errors for the two projects. `bun run typecheck` and `bun test` pass with Bun 1.5.0.
