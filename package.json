@@ -8,7 +8,7 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "sync:win2kcss": "bun scripts/sync-win2kcss.ts",
-    "typecheck": "bun check && bun check -p tests",
+    "typecheck": "bun check && bun check -p tests && bun check -p scripts",
     "test": "bun test"
   },
   "devDependencies": {

@@ -10,103 +10,231 @@ import path from "node:path";
 const pluginRoot = path.resolve(import.meta.dir, "..");
 const win2kRoot = path.resolve(process.env.WIN2KCSS_DIR ?? path.resolve(pluginRoot, "../win2kcss"));
 
+function skipStringOrComment(css: string, i: number): number {
+  const ch = css[i];
+  if (ch === '"' || ch === "'") {
+    for (let j = i + 1; j < css.length; j += 1) {
+      if (css[j] === "\\") {
+        j += 1;
+        continue;
+      }
+      if (css[j] === ch) return j;
+    }
+    throw new Error(`Unterminated string starting at offset ${i}`);
+  }
+  if (ch === "/" && css[i + 1] === "*") {
+    const close = css.indexOf("*/", i + 2);
+    if (close === -1) throw new Error(`Unterminated comment starting at offset ${i}`);
+    return close + 1;
+  }
+  return i;
+}
+
+function findBlockEnd(css: string, openBraceIdx: number, label: string): number {
+  let depth = 0;
+  for (let i = openBraceIdx; i < css.length; i += 1) {
+    const skipped = skipStringOrComment(css, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+    const ch = css[i];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth < 0) throw new Error(`Negative brace depth while scanning ${label}`);
+      if (depth === 0) return i + 1;
+    }
+  }
+  throw new Error(`Unclosed CSS block for ${label}`);
+}
+
 function extractRule(css: string, marker: string, startNeedle: string): string {
   const markerIdx = css.indexOf(marker);
   if (markerIdx === -1) throw new Error(`Missing marker in win2kcss: ${marker}`);
   const start = css.lastIndexOf(startNeedle, markerIdx);
   if (start === -1) throw new Error(`Missing rule start "${startNeedle}" before ${marker}`);
-  let depth = 0;
-  let end = -1;
-  for (let i = start; i < css.length; i += 1) {
-    const ch = css[i];
-    if (ch === "{") depth += 1;
-    else if (ch === "}") {
-      depth -= 1;
-      if (depth === 0) {
-        end = i + 1;
-        break;
-      }
-    }
+  const openBrace = css.indexOf("{", start);
+  if (openBrace === -1) {
+    throw new Error(`Missing opening brace for "${startNeedle}" before ${marker}`);
   }
-  if (end === -1) throw new Error(`Unclosed CSS block for ${marker}`);
+  const end = findBlockEnd(css, openBrace, marker);
+  if (end <= markerIdx) {
+    throw new Error(`Extracted rule for "${startNeedle}" ended before marker "${marker}"`);
+  }
   return css.slice(start, end);
 }
 
-const stripBanner = (css: string) => css.replace(/^\/\*![\s\S]*?\*\/\s*/, "").trim();
-
-const pkg = (await Bun.file(path.join(win2kRoot, "package.json")).json()) as { version: string };
-const tokens = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/tokens.min.css")).text());
-const rawCursors = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/cursors.min.css")).text());
-const core = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/core.min.css")).text());
-const controls = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/controls.min.css")).text());
-const rawDark = (await Bun.file(path.join(win2kRoot, "dist/css/dark.min.css")).text()).trim();
-
-const selectTokens = extractRule(core, "--win2k-select:", ":where(:root");
-const tabAndProgressTokens = extractRule(controls, "--win2k-tab:", ":where(:root");
-
-// Simplify selection, scrollbar, cursor, and dark-mode selectors since the <style> element
-// is only attached to document.head while a Windows 2000 theme is selected.
-const rawSelection = extractRule(core, "::selection{", ":is(.win2k");
-const selectionRule = rawSelection.replace(
-  ":is(.win2k,[data-theme=win2k]) ::selection,[class*=win2k-]::selection",
-  "::selection",
-);
-
-const rawFirefoxScrollbar = extractRule(core, "scrollbar-color:var(--sys-face)", "@supports not selector");
-const firefoxScrollbar = rawFirefoxScrollbar.replace(".win2k,[data-theme=win2k],[class*=win2k-]", ":root");
-
-// Flatten the WebKit scrollbar rules from `:is(.win2k,...){&::-webkit-scrollbar...}` into
-// direct pseudo-element selectors so Chromium renders real 16px Win2K scrollbars without
-// running a 5-branch universal/substring selector on every DOM node.
-const webkitScrollStart = core.indexOf("@supports selector(::-webkit-scrollbar)");
-const webkitScrollEnd = core.indexOf("@supports not selector(::-webkit-scrollbar)");
-if (webkitScrollStart === -1 || webkitScrollEnd === -1) {
-  throw new Error("Missing scrollbar rules in win2kcss core.min.css");
+function replaceAllExact(css: string, needle: string, replacement: string, label: string): string {
+  if (!css.includes(needle)) {
+    throw new Error(`Expected selector/snippet not found during ${label}: ${needle}`);
+  }
+  return css.replaceAll(needle, replacement);
 }
-const rawWebkitScrollbars = core.slice(webkitScrollStart, webkitScrollEnd);
-const scopeSel = ":is(.win2k,.win2k *,[data-theme=win2k],[data-theme=win2k] *,[class*=win2k-])";
-const scrollbarReset = `${scopeSel}{scrollbar-width:auto;scrollbar-color:auto}`;
-if (!rawWebkitScrollbars.includes(scrollbarReset)) {
-  throw new Error("Unexpected scrollbar reset selector in win2kcss core.min.css");
+
+function stripRuleByPrefix(css: string, prefix: string): string {
+  let out = css;
+  let idx = out.indexOf(prefix);
+  while (idx !== -1) {
+    const openBrace = out.indexOf("{", idx);
+    if (openBrace === -1) throw new Error(`Missing opening brace while stripping "${prefix}"`);
+    const end = findBlockEnd(out, openBrace, prefix);
+    out = out.slice(0, idx) + out.slice(end);
+    idx = out.indexOf(prefix);
+  }
+  return out;
 }
-const nestedPrefix = `${scopeSel}{`;
-const nestedStart = rawWebkitScrollbars.indexOf(
-  nestedPrefix,
-  rawWebkitScrollbars.indexOf(scrollbarReset) + scrollbarReset.length,
-);
-if (nestedStart === -1) {
-  throw new Error("Unexpected nested scrollbar block in win2kcss core.min.css");
-}
-const nestedBlock = extractRule(rawWebkitScrollbars, "&::-webkit-scrollbar{", nestedPrefix);
-const flattenedNested = nestedBlock
-  .slice(nestedPrefix.length, -1)
-  .replaceAll("&::-webkit-scrollbar", "::-webkit-scrollbar");
-const webkitScrollbars = `@media (forced-colors:none){${rawWebkitScrollbars
-  .replace(scrollbarReset, "*{scrollbar-width:auto!important;scrollbar-color:auto!important}")
-  .replace(nestedBlock, flattenedNested)}`;
 
-const cursors = rawCursors
-  .replace(".win2k,[data-theme=win2k]{cursor:var(--win2k-cursor-arrow)}", "body{cursor:var(--win2k-cursor-arrow)}")
-  .replace(":is(.win2k,[data-theme=win2k]) :any-link{", ":any-link{")
-  .replace(":is(.win2k,[data-theme=win2k]) [aria-busy=true]{", "[aria-busy=true]{");
-
-// Strip the unused `.win2k-dark [class*=win2k-]:is(...:has(>:disabled))` rule from dark.min.css.
-const dark = rawDark.replace(/\.win2k-dark \[class\*=win2k-\][^{]*\{[^}]*\}/g, "");
-
-const banner = `/*! win2kcss ${pkg.version} | MIT | https://github.com/maci0/win2kcss */\n`;
-const base = `${banner}${tokens}${selectTokens}${tabAndProgressTokens}${selectionRule}${webkitScrollbars}${firefoxScrollbar}${cursors}`;
-
-for (const [label, css] of [
-  ["base", base],
-  ["dark", dark],
-] as const) {
+function assertBalancedCss(label: string, css: string): void {
+  let braces = 0;
+  let parens = 0;
+  let brackets = 0;
+  for (let i = 0; i < css.length; i += 1) {
+    const skipped = skipStringOrComment(css, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
+    const ch = css[i];
+    if (ch === "{") braces += 1;
+    else if (ch === "}") braces -= 1;
+    else if (ch === "(") parens += 1;
+    else if (ch === ")") parens -= 1;
+    else if (ch === "[") brackets += 1;
+    else if (ch === "]") brackets -= 1;
+    if (braces < 0 || parens < 0 || brackets < 0) {
+      throw new Error(`Unbalanced delimiter in extracted win2kcss ${label} at offset ${i}`);
+    }
+  }
+  if (braces !== 0 || parens !== 0 || brackets !== 0) {
+    throw new Error(
+      `Unclosed delimiters in extracted win2kcss ${label}: braces=${braces}, parens=${parens}, brackets=${brackets}`,
+    );
+  }
   if (css.includes(":has(")) {
     throw new Error(`Extracted win2kcss ${label} unexpectedly contains :has() selector`);
   }
   if (css.includes("[class*=")) {
     throw new Error(`Extracted win2kcss ${label} unexpectedly contains [class*=] selector`);
   }
+  if (/:where\([^)]*,/.test(css)) {
+    throw new Error(`Extracted win2kcss ${label} unexpectedly contains multi-argument :where() selector`);
+  }
 }
+
+const stripBanner = (css: string) => css.replace(/^\/\*![\s\S]*?\*\/\s*/, "").trim();
+
+const pkg = (await Bun.file(path.join(win2kRoot, "package.json")).json()) as { version?: unknown };
+if (typeof pkg?.version !== "string" || pkg.version.length === 0) {
+  throw new Error(`Invalid package.json version in ${win2kRoot}`);
+}
+
+const rawTokens = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/tokens.min.css")).text());
+const rawCursors = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/cursors.min.css")).text());
+const core = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/core.min.css")).text());
+const controls = stripBanner(await Bun.file(path.join(win2kRoot, "dist/css/controls.min.css")).text());
+const rawDark = (await Bun.file(path.join(win2kRoot, "dist/css/dark.min.css")).text()).trim();
+
+// Simplify multi-argument :where(:root,...) selectors to single-selector :where(:root) so
+// Blink never drops token blocks into universal_rules_ or duplicates custom properties on <body>.
+// Strip unused .win2k-accessible and .win2k-accurate modifier blocks that Paseo never toggles.
+let tokens = rawTokens;
+tokens = stripRuleByPrefix(tokens, "@media (pointer:coarse){:where(.win2k-accessible){");
+tokens = stripRuleByPrefix(tokens, ":where(.win2k-accessible){");
+tokens = stripRuleByPrefix(tokens, ":where(.win2k-accurate){");
+tokens = replaceAllExact(
+  tokens,
+  ":where(:root,.win2k-accessible,.win2k-accurate){",
+  ":where(:root){",
+  "tokens forced-colors",
+);
+tokens = replaceAllExact(tokens, ":where(:root,.win2k,[data-theme=win2k]){", ":where(:root){", "tokens composites");
+
+const selectTokens = replaceAllExact(
+  extractRule(core, "--win2k-select:", ":where(:root"),
+  ":where(:root,.win2k,[data-theme=win2k]){",
+  ":where(:root){",
+  "selectTokens",
+);
+const tabAndProgressTokens = replaceAllExact(
+  extractRule(controls, "--win2k-tab:", ":where(:root"),
+  ":where(:root,.win2k,[data-theme=win2k]){",
+  ":where(:root){",
+  "tabAndProgressTokens",
+);
+
+// Simplify selection, scrollbar, cursor, and dark-mode selectors since the <style> element
+// is only attached to document.head while a Windows 2000 theme is selected.
+const rawSelection = extractRule(core, "::selection{", ":is(.win2k");
+const selectionRule = replaceAllExact(
+  rawSelection,
+  ":is(.win2k,[data-theme=win2k]) ::selection,[class*=win2k-]::selection",
+  "::selection",
+  "selectionRule",
+);
+
+const rawFirefoxScrollbar = extractRule(core, "scrollbar-color:var(--sys-face)", "@supports not selector");
+// Target body[data-theme=win2k] so dark-mode scrollbars in Firefox resolve .win2k-dark tokens.
+const firefoxScrollbar = replaceAllExact(
+  rawFirefoxScrollbar,
+  ".win2k,[data-theme=win2k],[class*=win2k-]",
+  "body[data-theme=win2k]",
+  "firefoxScrollbar",
+);
+
+// Extract the two WebKit scrollbar blocks individually with balanced braces and wrap them
+// explicitly in `@media (forced-colors:none){...}` so brace balance never depends on core.min.css layout.
+const scopeSel = ":is(.win2k,.win2k *,[data-theme=win2k],[data-theme=win2k] *,[class*=win2k-])";
+const scrollbarReset = `${scopeSel}{scrollbar-width:auto;scrollbar-color:auto}`;
+const rawScrollbarSupports = extractRule(core, scrollbarReset, "@supports selector(::-webkit-scrollbar){");
+const scrollbarSupports = replaceAllExact(
+  rawScrollbarSupports,
+  scrollbarReset,
+  "*{scrollbar-width:auto!important;scrollbar-color:auto!important}",
+  "scrollbarReset",
+);
+const nestedPrefix = `${scopeSel}{`;
+const nestedBlock = extractRule(core, "&::-webkit-scrollbar{", nestedPrefix);
+const flattenedNested = nestedBlock
+  .slice(nestedPrefix.length, -1)
+  .replaceAll("&::-webkit-scrollbar", "::-webkit-scrollbar");
+const webkitScrollbars = `@media (forced-colors:none){${scrollbarSupports}${flattenedNested}}`;
+
+const cursorsSplit = ".win2k,[data-theme=win2k]{cursor:var(--win2k-cursor-arrow)}";
+const cursorsRuleIdx = rawCursors.indexOf(cursorsSplit);
+if (cursorsRuleIdx === -1) {
+  throw new Error(`Expected cursor rules start not found in cursors.min.css: ${cursorsSplit}`);
+}
+const cursorTokens = rawCursors.slice(0, cursorsRuleIdx);
+const rawCursorRules = rawCursors.slice(cursorsRuleIdx);
+const simplifiedCursorRules = replaceAllExact(
+  replaceAllExact(
+    replaceAllExact(
+      rawCursorRules,
+      ".win2k,[data-theme=win2k]{cursor:var(--win2k-cursor-arrow)}",
+      "body{cursor:var(--win2k-cursor-arrow)}",
+      "cursors body",
+    ),
+    ":where(.win2k,[data-theme=win2k]) :where(:any-link){",
+    ":any-link{",
+    "cursors link",
+  ),
+  ":is(.win2k,[data-theme=win2k])[aria-busy=true],:is(.win2k,[data-theme=win2k])[aria-busy=true] *,:is(.win2k,[data-theme=win2k]) [aria-busy=true],:is(.win2k,[data-theme=win2k]) [aria-busy=true] *{",
+  "[aria-busy=true]{",
+  "cursors busy",
+);
+const cursors = `${cursorTokens}@media (forced-colors:none) and (prefers-contrast:no-preference){${simplifiedCursorRules}}`;
+
+// Extract only the dark token block and color-scheme rule from dark.min.css so component-only
+// rules (.win2k-titlebar-btn, .win2k-spin-*, [class*=win2k-], :has()) are never imported.
+const darkTokens = extractRule(rawDark, "--sys-face:", ":where(.win2k-dark){");
+const darkColorScheme = extractRule(rawDark, "color-scheme:dark", ".win2k-dark{");
+const banner = `/*! win2kcss ${pkg.version} | MIT | https://github.com/maci0/win2kcss */\n`;
+const dark = `${banner}@media (forced-colors:none){${darkTokens}${darkColorScheme}}`;
+const base = `${banner}${tokens}${selectTokens}${tabAndProgressTokens}${selectionRule}${webkitScrollbars}${firefoxScrollbar}${cursors}`;
+
+assertBalancedCss("base", base);
+assertBalancedCss("dark", dark);
 
 const output = `// Generated by scripts/sync-win2kcss.ts from win2kcss ${pkg.version}. Do not edit by hand.
 export const WIN2KCSS_VERSION = ${JSON.stringify(pkg.version)};
