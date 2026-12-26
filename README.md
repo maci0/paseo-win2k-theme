@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-A [Paseo](https://paseo.sh) theme that makes the app look like Windows 2000: desktop blue behind raised windows, gradient title bars, 3D bevels, and the exact "Windows Standard" colors.
+A [Paseo](https://paseo.sh) theme plugin built on [win2kcss](https://github.com/maci0/win2kcss) (`0.10.0`) that adds **Windows 2000** (light) and **Windows 2000 Dark** (dark): framed raised windows, gradient title bars, 3D bevels, and the Windows Standard and `win2kcss` dark color schemes.
 
 ![Paseo workspace in the Windows 2000 theme, with a menu open](assets/screenshot-chat.png)
 
@@ -17,60 +17,74 @@ A [Paseo](https://paseo.sh) theme that makes the app look like Windows 2000: des
 paseo plugin add maci0/win2k-theme
 ```
 
-Then pick **Windows 2000** under Settings → Appearance → Theme. Requires Paseo 0.15.3 or later.
+Then pick **Windows 2000** or **Windows 2000 Dark** under Settings → Appearance → Theme. Requires Paseo 0.22.0 or later.
 
 ## What it changes
 
 On desktop and web:
 
-- The sidebar and workspace are raised windows on the `#3a6ea5` desktop.
-- Title bars use the active caption gradient (`#0a246a` → `#a6caf0`), and go grey when the sidebar has focus. Dialogs get a caption bar too.
-- Push buttons, caption buttons, tabs, menus and dialogs get the two-tone 3D bevel. Toolbar buttons raise a 1px bevel on hover.
-- Text fields, the composer and your prompts are sunken white wells.
-- Selected rows, menu items and text selection are Highlight navy with white text.
-- 16px scrollbars with arrow buttons on the dithered track, the arrow, hand and I-beam cursors, square corners, and Tahoma where installed.
+- The sidebar and workspace are raised windows on the desktop (`#3a6ea5` light, `#101418` dark).
+- Title bars use the active caption gradient (`#0a246a` → `#a6caf0` light, `#1c4f7c` → `#3c729a` dark), and switch to the inactive gradient when the sidebar has focus. Settings, New workspace, dialogs, Command Center, and the workspace switcher get caption bars too.
+- Push buttons, caption buttons, window controls, tabs, menus, hover cards, popovers and dialogs get two-tone 3D bevels. Dropdown triggers become sunken combo boxes with a 16px raised drop-down arrow button; toolbar buttons raise a 1px bevel on hover.
+- Toggle switches sit in a sunken track with a raised thumb; segmented controls sit in a sunken strip with a latched dithered selection; progress bars draw whole 8px highlight blocks inside a sunken well; checkboxes sit in sunken boxes.
+- Text fields, search containers, the composer and your prompts are sunken wells.
+- Selected sidebar rows, settings items, command center rows, menu items and text selection use Highlight with white text; tooltips and alerts use InfoBk (`#ffffe1` light, `#3b3a24` dark) with a 1px frame.
+- 16px scrollbars with arrow buttons on the dithered track (replacing the rounded overlay pill), the arrow, hand, I-beam and resize cursors, square corners, and Tahoma where installed.
 
 The iOS and Android apps get the colors only.
 
 ## Colors
 
-Every value comes from the `HKCU\Control Panel\Colors` defaults, as recorded in [win2k.css](https://github.com/maci0/zine/blob/a17c2d1e9f056876f2bef186dfc03aca25a74cd6/src/gui/win2k.css#L106-L148). The chrome's edge model, scrollbars, cursors and menu colors follow [clanker's win2k.css](https://github.com/maci0/clanker/blob/main/themes/win2k.css).
+Light values come from the `HKCU\Control Panel\Colors` defaults in [win2kcss](https://github.com/maci0/win2kcss); dark values come from `win2kcss` `dark.css` (all text >= 4.5:1 contrast).
 
-| Paseo color       | Value     | Windows 2000 color |
-| ----------------- | --------- | ------------------ |
-| `background`      | `#d4d0c8` | ButtonFace         |
-| `foreground`      | `#000000` | WindowText         |
-| `raised`          | `#ffffff` | Window             |
-| `control`         | `#ffffff` | Window             |
-| `border`          | `#808080` | ButtonShadow       |
-| `accent`          | `#0a246a` | Hilight            |
-| `mutedForeground` | `#404040` | ButtonDkShadow     |
-| `ring`            | `#808080` | GrayText           |
+| Paseo color       | Windows 2000 | Windows 2000 Dark | `win2kcss` token             |
+| ----------------- | ------------ | ----------------- | ---------------------------- |
+| `background`      | `#d4d0c8`    | `#33383e`         | `--sys-face`                 |
+| `foreground`      | `#000000`    | `#ffffff`         | `--sys-text`                 |
+| `raised`          | `#ffffff`    | `#1b1e22`         | `--sys-window`               |
+| `control`         | `#ffffff`    | `#1b1e22`         | `--sys-window`               |
+| `border`          | `#808080`    | `#707478`         | `--sys-shadow` / `--sys-hilight` |
+| `accent`          | `#0a246a`    | `#1c4f7c`         | `--sys-sel`                  |
+| `mutedForeground` | `#404040`    | `#a4a6a8`         | `--sys-dk-shadow` / `--sys-gray-text` |
+| `ring`            | `#808080`    | `#707478`         | `--sys-gray-text` / `--sys-hilight` |
+| `sidebar`         | `#ffffff`    | `#1b1e22`         | `--sys-window`               |
+| `sidebarHover`    | `#d4d0c8`    | `#33383e`         | `--sys-face`                 |
+| `sidebarSelected` | `#a6caf0`    | `#1c4f7c`         | `--sys-title-grad` / `--sys-sel` |
+| `surface3`        | `#d4d0c8`    | `#33383e`         | `--sys-face`                 |
+| `surface4`        | `#808080`    | `#50585f`         | `--sys-shadow` / `--sys-ititle` |
+
+In light mode, `sidebarSelected` uses GradientActiveCaption (`#a6caf0`) so black text stays readable in the native apps; on web and desktop the chrome overrides it to Hilight (`#0a246a`) with white text.
 
 ## How it works
 
-`addTheme` takes those eight colors. On web and desktop the client entry also adds a stylesheet ([client/chrome.ts](client/chrome.ts)). The stylesheet is in the page only while this theme is selected, checked against the theme's color variables on the root element when the page changes, and every rule also sits inside a CSS style query on those variables, so switching themes adds or removes it without a reload. Under other themes it costs nothing; left in place, its `:has()` selectors made Chrome restyle the whole page (about 50 ms) whenever focus moved in the sidebar. The same query overrides the shades Paseo derives badly for this palette: text on the accent is white, sidebar hover is button face and selection is navy.
+`addTheme` registers both palettes above. On web and desktop, [client/web.ts](client/web.ts) loads the bundled [win2kcss](https://github.com/maci0/win2kcss) base and dark stylesheets ([client/win2kcss.ts](client/win2kcss.ts)) alongside the Paseo chrome bridge ([client/chrome.ts](client/chrome.ts)), setting `data-theme="win2k"` on `document.body` and toggling `win2k-dark` for the dark theme. The stylesheet and attributes are attached only while one of the two palettes matches on `:root`, and every bridge rule sits inside a CSS style query on those variables, so switching themes applies or removes everything without a reload and costs nothing under other themes.
 
-CSS cannot select on computed styles, so [client/web.ts](client/web.ts) watches the DOM and marks two things: `<button>`s Paseo draws with a border (push buttons), and the opaque panel inside each `role="dialog"`. It does nothing while another theme is selected.
+`win2kcss` supplies the system color tokens, dark scheme, DrawEdge bevel layers, whole-device-pixel zoom scaling, cursors, selection highlight, and 16px scrollbars. [client/chrome.ts](client/chrome.ts) maps Paseo 0.22's React Native Web markup onto those tokens.
+
+CSS cannot select on computed styles, so [client/web.ts](client/web.ts) watches the DOM while active and marks three things: bordered `<button>`, `[aria-haspopup="menu"]`, and `[aria-expanded]` controls (push buttons and combo boxes), the first opaque panel inside generic `role="dialog"` modals, and Highlight-colored rows inside Settings and Command Center.
 
 ## Limits
 
-- The chrome hooks into Paseo's `data-testid` names and ARIA roles. Built and tested against the Paseo 0.15.3 web UI in Chromium; a Paseo update that renames those can drop parts of it until this plugin follows.
+- The chrome hooks into Paseo's `data-testid` names and ARIA roles. Built and tested against the Paseo 0.22.4 web UI in Chromium; a Paseo update that renames those can drop parts of it until this plugin follows.
 - The chrome needs CSS style queries on custom properties. The desktop app's Chromium has them; a browser without them gets the colors only.
 - Interface text uses Tahoma when installed, which overrides the interface font setting while the theme is selected.
-- Secondary text uses ButtonDkShadow (`#404040`), not GrayText (`#808080`): GrayText on ButtonFace is 2.6:1, too faint to read.
-- Dialogs have no title to show, so their caption bar reads "Paseo".
+- Light-mode secondary text uses ButtonDkShadow (`#404040`), not GrayText (`#808080`): GrayText on ButtonFace is 2.6:1, too faint to read.
+- Generic dialogs and overlays without their own header title show "Paseo" in the caption bar.
 
 ## Development
 
 ```bash
 bun install
+bun run sync:win2kcss
+bun run lint
 bun run typecheck
 bun test
 paseo plugin install "$PWD"
 paseo plugin reload win2k-theme
 ```
 
-`bun test` drives the client entry in [happy-dom](https://github.com/capricorn86/happy-dom) and checks the registered palette, the injected stylesheet, button and dialog marking, and cleanup.
+`bun run sync:win2kcss` copies `dist/css/win2k.min.css` and `dist/css/dark.min.css` from `../win2kcss` (or `WIN2KCSS_DIR`) into [client/win2kcss.ts](client/win2kcss.ts) so Paseo's plugin bundler can compile the plugin with no extra build step.
+
+`bun test` drives the client entry in [happy-dom](https://github.com/capricorn86/happy-dom) and checks the registered palettes, stylesheet and `data-theme` / `win2k-dark` lifecycle, push-button, dialog, and selected-row marking, and cleanup.
 
 Changes are logged in [docs/provenance.md](docs/provenance.md).

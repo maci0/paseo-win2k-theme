@@ -1,15 +1,19 @@
 {
   "name": "paseo-win2k-theme",
   "private": true,
-  "version": "0.2.5",
-  "description": "The Windows 2000 look for Paseo: Windows Standard colors, desktop blue, gradient title bars and 3D controls",
+  "version": "0.3.0",
+  "description": "The Windows 2000 look for Paseo: Windows Standard and dark schemes, gradient title bars and 3D controls",
   "license": "MIT",
   "scripts": {
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "sync:win2kcss": "bun scripts/sync-win2kcss.ts",
     "typecheck": "bun check && bun check -p tests",
     "test": "bun test"
   },
   "devDependencies": {
-    "@getpaseo/plugin": "0.15.3",
+    "@biomejs/biome": "2.6.12",
+    "@getpaseo/plugin": "0.22.4",
     "@types/bun": "^1.5.0",
     "happy-dom": "^21.0.4",
     "react-native": "0.81.5"
