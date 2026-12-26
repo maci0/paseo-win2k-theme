@@ -27,13 +27,14 @@ export const SEGMENT_ATTRIBUTE = "data-w2k-segment";
 export const FIELD_ATTRIBUTE = "data-w2k-field";
 export const GROUP_ATTRIBUTE = "data-w2k-group";
 export const KBD_ATTRIBUTE = "data-w2k-kbd";
+export const PRIMARY_ACTION_ATTRIBUTE = "data-w2k-primary-action";
 export const DARK_CLASS = "win2k-dark";
 
 const PUSH = `[${CONTROL_ATTRIBUTE}="push"]`;
 const COMBO = `[${CONTROL_ATTRIBUTE}="combo"]`;
 const SIDEBAR_WIN = `[${WINDOW_ATTRIBUTE}="sidebar"]`;
 const MAIN_WIN = `[${WINDOW_ATTRIBUTE}="main"]`;
-const COMPOSER_PRIMARY = `:is([data-testid="workspace-create-submit"], [data-testid="message-input-root"] :is(button, [role="button"]):is([aria-label*="Send" i], [aria-label*="Stop" i], [aria-label*="voice mode" i]))`;
+const PRIMARY_ACTION = `[${PRIMARY_ACTION_ATTRIBUTE}="true"]`;
 const MENU_ITEM = `:is([data-menu-item="true"], [role="menuitem"], [role="option"], [role="menu"] [role="button"])`;
 
 /** The light and dark palettes' root variables as Paseo writes them. */
@@ -134,10 +135,15 @@ ${HEADERS} [data-testid="workspace-header-subtitle"] ${TEXT},
 ${COMPACT_HEADER} ${TEXT} {
   color: var(--sys-title-text) !important;
 }
-${HEADERS} [data-testid="workspace-header-subtitle"],
-${HEADERS} [data-testid="workspace-header-subtitle"] ${TEXT} {
+${HEADER} [data-testid="workspace-header-subtitle"],
+${HEADER} [data-testid="workspace-header-subtitle"] ${TEXT} {
   font-weight: 400 !important;
-  opacity: 0.9;
+  opacity: 0.88;
+}
+${HEADER} [data-testid="workspace-header-subtitle"]::before {
+  content: "- ";
+  font-weight: 400;
+  opacity: 0.75;
 }
 ${COMPACT_HEADER} ${SVG_ICON} {
   color: var(--sys-title-text) !important;
@@ -197,17 +203,24 @@ ${HEADERS} :is(button, [role="button"]):active,
   background: var(--win2k-pressed), var(--sys-face) !important;
 }
 
-/* Flat toolbar buttons (win2k-tool): 1px raised edge on hover, sunken on press/open. */
-[data-testid="message-input-root"] :is(button, [role="button"]):not(${COMPOSER_PRIMARY}) {
+/* Flat toolbar buttons (win2k-tool): transparent at rest (including plugin toolbar chips & voice button),
+   1px raised bevel on hover, 1px sunken bevel on press/open. */
+[data-testid="message-input-root"] :is(button, [role="button"], [aria-haspopup="menu"], [aria-expanded]):not(${PRIMARY_ACTION}) {
   border: var(--win2k-px) solid transparent !important;
   background: transparent !important;
   box-shadow: none !important;
 }
-:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"]):not(${TAB}):not(${COMPOSER_PRIMARY}):hover {
+[data-testid="message-input-root"] :is(button, [role="button"], [aria-haspopup="menu"], [aria-expanded]):not(${PRIMARY_ACTION}) div:not(:empty),
+[data-testid="plugin-toolbar-items"] div:not(:empty) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"], [aria-haspopup="menu"], [aria-expanded]):not(${TAB}):not(${PRIMARY_ACTION}):hover {
   background: var(--win2k-raised-thin) !important;
   box-shadow: none !important;
 }
-:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"]):not(${TAB}):not(${COMPOSER_PRIMARY}):is(:active, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) {
+:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"], [aria-haspopup="menu"], [aria-expanded]):not(${TAB}):not(${PRIMARY_ACTION}):is(:active, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) {
   background: var(--win2k-sunken-thin) !important;
   box-shadow: none !important;
 }
@@ -240,14 +253,14 @@ ${TAB}[aria-selected="true"] {
   z-index: 2 !important;
 }
 
-/* Composer track pills (e.g. "4/4 tasks", "Standard"): compact spaced Win2K raised buttons. */
+/* Composer track pills (e.g. "4/4 tasks", "Standard", "+11 -5"): sleek Win2K raised buttons. */
 [data-testid="composer-track-scroll"] > div > div {
   gap: 6px !important;
   padding: 2px 0 !important;
 }
 [data-testid="composer-track-scroll"] [role="button"] {
-  min-height: 24px !important;
-  padding: 2px 8px !important;
+  min-height: 22px !important;
+  padding: 1px 8px !important;
   border: var(--win2k-edge) solid transparent !important;
   background: var(--win2k-raised), var(--sys-face) !important;
   color: var(--sys-text) !important;
@@ -286,14 +299,16 @@ ${TAB}[aria-selected="true"] {
   color: var(--sys-text) !important;
 }
 
-/* Chat stream markdown links, inline code, code blocks, and collapsed tool-call summaries. */
-.enrm-text a {
+/* Chat stream markdown links, subtle inline code, sunken code blocks, and quiet status-pane tool summaries. */
+.enrm-text a,
+.enrm-text a::after {
   color: var(--sys-hot) !important;
   font-variant-emoji: text !important;
+  font-family: Tahoma, "DejaVu Sans", "Liberation Sans", sans-serif !important;
 }
 .enrm-text code {
-  border: var(--win2k-px) solid transparent !important;
-  background: var(--win2k-sunken-thin), var(--sys-window) !important;
+  border: var(--win2k-px) solid color-mix(in srgb, var(--sys-shadow) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--sys-window) 45%, var(--sys-face)) !important;
   padding: 0 3px !important;
 }
 .enrm-text pre code {
@@ -307,7 +322,7 @@ ${TAB}[aria-selected="true"] {
 }
 :is([data-testid="tool-call-group"], [data-testid="tool-call-badge"]) > div:first-child {
   border: var(--win2k-px) solid transparent !important;
-  background: var(--win2k-sunken-thin), var(--sys-window) !important;
+  background: var(--win2k-sunken-thin), var(--sys-face) !important;
 }
 
 /* Selected sidebar, settings sidebar, and command-center rows: Highlight with white text and icons. */
@@ -420,52 +435,52 @@ textarea {
   background: var(--win2k-sunken), var(--sys-window) !important;
 }
 
-/* Push buttons (win2k-button) and composer primary actions (Send / Stop / Voice Mode). */
+/* Push buttons (win2k-button) and composer primary submit/stop actions. */
 ${PUSH},
-${COMPOSER_PRIMARY} {
+${PRIMARY_ACTION} {
   border: var(--win2k-edge) solid transparent !important;
   background: var(--win2k-raised), var(--sys-face) !important;
   box-shadow: none !important;
   opacity: 1 !important;
 }
-${COMPOSER_PRIMARY}:not(:disabled, [aria-disabled="true"]) {
+${PRIMARY_ACTION}:not(:disabled, [aria-disabled="true"]) {
   outline: var(--win2k-px) solid var(--sys-frame);
   outline-offset: -1px;
 }
-${COMPOSER_PRIMARY} > div {
+${PRIMARY_ACTION} div {
   background: transparent !important;
   border: 0 !important;
 }
-${COMPOSER_PRIMARY} ${SVG_ICON} {
+${PRIMARY_ACTION} ${SVG_ICON} {
   color: var(--sys-text) !important;
   stroke: var(--sys-text) !important;
 }
-${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${SVG_ICON} {
+${PRIMARY_ACTION}:is(:disabled, [aria-disabled="true"]) ${SVG_ICON} {
   color: var(--sys-gray-text) !important;
   stroke: var(--sys-gray-text) !important;
 }
 ${PUSH}:active:not(:disabled, [aria-disabled="true"]),
-${COMPOSER_PRIMARY}:active:not(:disabled, [aria-disabled="true"]) {
+${PRIMARY_ACTION}:active:not(:disabled, [aria-disabled="true"]) {
   background: var(--win2k-pressed), var(--sys-face) !important;
 }
 ${PUSH}:focus-visible,
-${COMPOSER_PRIMARY}:focus-visible {
+${PRIMARY_ACTION}:focus-visible {
   outline: 1px dotted var(--sys-text) !important;
   outline-offset: -4px;
 }
 ${PUSH} ${TEXT},
-${COMPOSER_PRIMARY} ${TEXT} {
+${PRIMARY_ACTION} ${TEXT} {
   color: var(--sys-text) !important;
 }
 ${PUSH}:is(:disabled, [aria-disabled="true"]),
 ${PUSH}:is(:disabled, [aria-disabled="true"]) ${TEXT},
-${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
+${PRIMARY_ACTION}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
   color: var(--sys-gray-text) !important;
   text-shadow: 1px 1px var(--sys-hilight);
 }
 body.${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]),
 body.${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]) ${TEXT},
-body.${DARK_CLASS} ${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
+body.${DARK_CLASS} ${PRIMARY_ACTION}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
   text-shadow: none;
 }
 

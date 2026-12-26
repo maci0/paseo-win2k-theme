@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-A [Paseo](https://paseo.sh) theme plugin built on [win2kcss](https://github.com/maci0/win2kcss) (`0.10.0`) that adds **Windows 2000** (light) and **Windows 2000 Dark** (dark): framed raised windows, gradient title bars, 3D bevels, and the Windows Standard and `win2kcss` dark color schemes.
+A [Paseo](https://paseo.sh) theme plugin built on [win2kcss](https://github.com/maci0/win2kcss) (`0.10.1`) that adds **Windows 2000** (light) and **Windows 2000 Dark** (dark): framed raised windows, gradient title bars, 3D bevels, and the Windows Standard and `win2kcss` dark color schemes.
 
 ![Paseo workspace in the Windows 2000 theme, with a menu open](assets/screenshot-chat.png)
 

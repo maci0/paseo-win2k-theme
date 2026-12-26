@@ -159,14 +159,19 @@ test("classifies push buttons and combo dropdowns while skipping sidebar, compos
     '<div id="combo" aria-expanded="false" style="border: 1px solid rgb(128, 128, 128)">One<svg class="lucide-chevron-down"></svg></div>',
   );
   add(
-    '<div data-testid="agent-list-panel">' +
-      '<button id="plugin-row" aria-selected="false" style="border: 1px solid rgb(128, 128, 128)">Tasks</button>' +
+    '<div data-testid="leading-region-slot">' +
+      '<div data-testid="sidebar-nav-scroll">' +
+      '<button id="plugin-tasks" data-testid="plugin-sidebar-tasks" aria-selected="false" style="border: 1px solid rgb(128, 128, 128)">Tasks</button>' +
+      '<button id="plugin-aliases" data-testid="plugin-sidebar-aliases" aria-selected="false" style="border: 1px solid rgb(128, 128, 128)">Aliases</button>' +
+      "</div>" +
       '<div role="alert"><button id="alert-btn" style="border: 1px solid rgb(128, 128, 128)">Open settings</button></div>' +
       "</div>",
   );
   add(
     '<div data-testid="message-input-root">' +
-      '<button id="composer-plugin" style="border: 1px solid rgb(128, 128, 128)">Subscription</button>' +
+      '<div data-testid="plugin-toolbar-items"><button id="composer-plugin" style="border: 1px solid rgb(128, 128, 128)">Subscription</button></div>' +
+      '<button id="voice-btn" aria-label="Enable Voice mode"><div><svg></svg></div></button>' +
+      '<button id="send-btn" aria-label="Send message"><div><svg></svg></div></button>' +
       "</div>",
   );
   add(
@@ -178,10 +183,14 @@ test("classifies push buttons and combo dropdowns while skipping sidebar, compos
   expect(document.getElementById("push")?.getAttribute("data-w2k-control")).toBe("push");
   expect(document.getElementById("row")?.getAttribute("data-w2k-control")).toBe("none");
   expect(document.getElementById("combo")?.getAttribute("data-w2k-control")).toBe("combo");
-  expect(document.getElementById("plugin-row")?.getAttribute("data-w2k-control")).toBe("none");
-  expect(document.getElementById("plugin-row")?.getAttribute("data-w2k-segment")).toBeNull();
+  expect(document.getElementById("plugin-tasks")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("plugin-tasks")?.getAttribute("data-w2k-segment")).toBeNull();
+  expect(document.getElementById("plugin-aliases")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("plugin-aliases")?.getAttribute("data-w2k-segment")).toBeNull();
   expect(document.getElementById("alert-btn")?.getAttribute("data-w2k-control")).toBe("push");
   expect(document.getElementById("composer-plugin")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("voice-btn")?.getAttribute("data-w2k-primary-action")).toBeNull();
+  expect(document.getElementById("send-btn")?.getAttribute("data-w2k-primary-action")).toBe("true");
   expect(document.getElementById("err-badge")?.getAttribute("data-w2k-control")).toBe("none");
 });
 

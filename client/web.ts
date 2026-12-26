@@ -11,6 +11,7 @@ import {
   KBD_ATTRIBUTE,
   MENU_OFFSET_ATTRIBUTE,
   PALETTE_VARIABLES,
+  PRIMARY_ACTION_ATTRIBUTE,
   SEGMENT_ATTRIBUTE,
   SEGMENTED_ATTRIBUTE,
   SELECTED_ROW_ATTRIBUTE,
@@ -93,7 +94,16 @@ const HEADERS = `${DESKTOP_HEADERS}, [${COMPACT_HEADER_ATTRIBUTE}="true"]`;
 const UNMARKED_CONTROL = `:is(button, [aria-haspopup="menu"], [aria-expanded]):not([${CONTROL_ATTRIBUTE}])`;
 const UNSCANNED_DIALOG = `[role="dialog"]:not([${DIALOG_SCANNED_ATTRIBUTE}])`;
 const SELECTION_CONTAINERS = `[data-testid="settings-sidebar"], [data-testid="command-center-panel"]`;
-const SIDEBAR_FOCUS_ROOTS = `[data-testid="agent-list-panel"], [data-testid="settings-sidebar"]`;
+// Paseo 0.22 mounts the left sidebar inside leading-region-slot (with sidebar-nav-scroll and sidebar-footer)
+// rather than agent-list-panel; include all sidebar containers so sidebar rows never become push/segmented buttons.
+const SIDEBAR_CONTAINERS = [
+  `[data-testid="leading-region-slot"]`,
+  `[data-testid="sidebar-nav-scroll"]`,
+  `[data-testid="agent-list-panel"]`,
+  `[data-testid="settings-sidebar"]`,
+  `[${WINDOW_ATTRIBUTE}="sidebar"]`,
+].join(", ");
+const SIDEBAR_FOCUS_ROOTS = `[data-testid="leading-region-slot"], [data-testid="agent-list-panel"], [data-testid="settings-sidebar"]`;
 const EXCLUDED_CONTROL_ANCESTORS = [
   `[data-testid="message-input-root"]`,
   `[data-testid="workspace-tabs-row"]`,
@@ -106,7 +116,20 @@ const EXCLUDED_CONTROL_ANCESTORS = [
   `[data-menu-surface="true"]`,
   `[role="listbox"]`,
 ].join(", ");
-const EXCLUDED_CONTROL_SELF = `[role="switch"], [role="checkbox"], [role="radio"], [data-menu-item="true"], [${SEGMENT_ATTRIBUTE}="true"]`;
+const EXCLUDED_CONTROL_SELF = [
+  `[role="switch"]`,
+  `[role="checkbox"]`,
+  `[role="radio"]`,
+  `[data-menu-item="true"]`,
+  `[${SEGMENT_ATTRIBUTE}="true"]`,
+  `[data-testid^="plugin-sidebar-"]`,
+  `[data-testid^="sidebar-"]`,
+].join(", ");
+
+const COMPOSER_PRIMARY_SELECTOR = [
+  `[data-testid="workspace-create-submit"]`,
+  `[data-testid="message-input-root"] :is(button, [role="button"]):is([aria-label*="Send" i], [aria-label*="Stop" i])`,
+].join(", ");
 
 // Pure inline / SVG leaf tags never contain buttons, dialogs, windows, or search fields.
 const SKIP_TAGS = new Set([
@@ -155,6 +178,7 @@ const ALL_MARKERS = [
   GROUP_ATTRIBUTE,
   KBD_ATTRIBUTE,
   COMPACT_HEADER_ATTRIBUTE,
+  PRIMARY_ACTION_ATTRIBUTE,
 ];
 
 function setAttr(el: DomElement, name: string, value: string): void {
@@ -279,6 +303,12 @@ function markLandmarks(root: DomElement): void {
   if (root.matches(DESKTOP_HEADERS)) markHeader(root);
   for (const header of root.querySelectorAll(DESKTOP_HEADERS)) markHeader(header);
 
+  // Composer primary submit/stop actions (kept distinct from flat toolbar buttons & voice icon).
+  if (root.matches(COMPOSER_PRIMARY_SELECTOR)) setAttr(root, PRIMARY_ACTION_ATTRIBUTE, "true");
+  for (const btn of root.querySelectorAll(COMPOSER_PRIMARY_SELECTOR)) {
+    setAttr(btn, PRIMARY_ACTION_ATTRIBUTE, "true");
+  }
+
   // Shortcut keycaps in Settings -> Shortcuts, menus, and Command Center.
   const kbdScope =
     '[data-testid^="shortcut-row-"], [role="menu"], [data-menu-surface="true"], [data-testid="command-center-panel"]';
@@ -303,10 +333,11 @@ function markLandmarks(root: DomElement): void {
   // Segmented controls: only containers outside sidebars/tabs with >= 2 direct button[aria-selected] children.
   const seenParents = new Set<DomElement>();
   const maybeSegment = (btn: DomElement) => {
+    if (btn.matches('[data-testid^="plugin-sidebar-"], [data-testid^="sidebar-"]')) return;
     const parent = btn.parentElement;
     if (!parent || seenParents.has(parent)) return;
     seenParents.add(parent);
-    if (parent.closest('[data-testid="workspace-tabs-row"], [data-testid="agent-list-panel"]')) return;
+    if (parent.closest(`[data-testid="workspace-tabs-row"], ${SIDEBAR_CONTAINERS}`)) return;
     const segments: DomElement[] = [];
     for (const child of parent.children) {
       if (child.tagName === "BUTTON" && child.getAttribute("aria-selected") !== null) {
@@ -325,8 +356,9 @@ function markLandmarks(root: DomElement): void {
 function isExcludedControl(el: DomElement): boolean {
   if (el.matches(EXCLUDED_CONTROL_SELF)) return true;
   if (el.closest(EXCLUDED_CONTROL_ANCESTORS)) return true;
-  // Sidebar rows (including plugin sidebar items) are flat list items, except buttons inside alerts/callouts.
-  if (el.closest('[data-testid="agent-list-panel"]') && !el.closest('[role="alert"]')) return true;
+  // Sidebar rows (including plugin sidebar items in leading-region-slot / sidebar-nav-scroll) stay flat,
+  // except push buttons inside callouts/alerts (e.g. "Open project settings").
+  if (el.closest(SIDEBAR_CONTAINERS) && !el.closest('[role="alert"]')) return true;
   return false;
 }
 
@@ -551,8 +583,12 @@ export function installChrome(): () => void {
     for (const el of groupsToMark) setAttr(el, GROUP_ATTRIBUTE, "true");
     for (const root of roots) markLandmarks(root);
     for (const [el, kind] of controlResults) {
-      // Controls newly marked as segments during markLandmarks must stay excluded from push styling.
-      el.setAttribute(CONTROL_ATTRIBUTE, el.getAttribute(SEGMENT_ATTRIBUTE) === "true" ? "none" : kind);
+      // Controls newly marked as segments, primary actions, or sidebar items must stay excluded from push styling.
+      const excluded =
+        el.getAttribute(SEGMENT_ATTRIBUTE) === "true" ||
+        el.getAttribute(PRIMARY_ACTION_ATTRIBUTE) === "true" ||
+        isExcludedControl(el);
+      el.setAttribute(CONTROL_ATTRIBUTE, excluded ? "none" : kind);
     }
     for (const [dialog, panel] of dialogPanels) {
       if (panel) panel.setAttribute(DIALOG_PANEL_ATTRIBUTE, "");
