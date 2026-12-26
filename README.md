@@ -24,10 +24,11 @@ Then pick **Windows 2000** or **Windows 2000 Dark** under Settings → Appearanc
 On desktop and web:
 
 - The sidebar and workspace are raised windows on the desktop (`#3a6ea5` light, `#101418` dark).
-- Title bars use the active caption gradient (`#0a246a` → `#a6caf0` light, `#1c4f7c` → `#3c729a` dark), and switch to the inactive gradient when the sidebar has focus. Settings, New workspace, dialogs, Command Center, and the workspace switcher get caption bars too.
-- Push buttons, caption buttons, window controls, tabs, menus, hover cards, popovers and dialogs get two-tone 3D bevels. Dropdown triggers become sunken combo boxes with a 16px raised drop-down arrow button; toolbar buttons raise a 1px bevel on hover.
+- Title bars use the active caption gradient (`#0a246a` → `#a6caf0` light, `#1c4f7c` → `#3c729a` dark), and switch to the inactive gradient when the sidebar has focus. Settings, New workspace, compact viewports, dialogs, Command Center, and the workspace switcher get caption bars too.
+- Push buttons, caption buttons, window controls, composer primary actions, tabs, menus, hover cards, popovers and dialogs get two-tone 3D bevels. Dropdown triggers become sunken combo boxes with a 16px raised drop-down arrow button; toolbar buttons raise a 1px bevel on hover.
+- Settings sections render as etched Windows 2000 groupboxes with etched row dividers and raised shortcut keycaps.
 - Toggle switches sit in a sunken track with a raised thumb; segmented controls sit in a sunken strip with a latched dithered selection; progress bars draw whole 8px highlight blocks inside a sunken well; checkboxes sit in sunken boxes.
-- Text fields, search containers, the composer and your prompts are sunken wells.
+- Text fields, search containers, the composer, code blocks and your prompts are sunken wells.
 - Selected sidebar rows, settings items, command center rows, menu items and text selection use Highlight with white text; tooltips and alerts use InfoBk (`#ffffe1` light, `#3b3a24` dark) with a 1px frame.
 - 16px scrollbars with arrow buttons on the dithered track (replacing the rounded overlay pill), the arrow, hand, I-beam and resize cursors, square corners, and Tahoma where installed.
 
@@ -57,16 +58,15 @@ In light mode, `sidebarSelected` uses GradientActiveCaption (`#a6caf0`) so black
 
 ## How it works
 
-`addTheme` registers both palettes above. On web and desktop, [client/web.ts](client/web.ts) loads the bundled [win2kcss](https://github.com/maci0/win2kcss) base and dark stylesheets ([client/win2kcss.ts](client/win2kcss.ts)) alongside the Paseo chrome bridge ([client/chrome.ts](client/chrome.ts)), setting `data-theme="win2k"` on `document.body` and toggling `win2k-dark` for the dark theme. The stylesheet and attributes are attached only while one of the two palettes matches on `:root`, and every bridge rule sits inside a CSS style query on those variables, so switching themes applies or removes everything without a reload and costs nothing under other themes.
+`addTheme` registers both palettes above. On web and desktop, [client/web.ts](client/web.ts) mounts the extracted [win2kcss](https://github.com/maci0/win2kcss) token, cursor, scrollbar, and dark-scheme stylesheet ([client/win2kcss.ts](client/win2kcss.ts)) alongside the Paseo chrome bridge ([client/chrome.ts](client/chrome.ts)), setting `data-theme="win2k"` on `document.body` and toggling `win2k-dark` for the dark theme. Both the stylesheet and all DOM observers and focus listeners stay completely detached under other themes, so switching themes applies or removes everything without a reload and costs nothing when inactive.
+
+Neither [client/win2kcss.ts](client/win2kcss.ts) nor [client/chrome.ts](client/chrome.ts) uses `:has()`, `@container`, `[class*=]`, or universal descendant (` *`) rules. Instead, [client/web.ts](client/web.ts) stamps lightweight structural attributes (`data-w2k-*`) once on mount in a single read-then-write animation frame pass (window frames, settings groupboxes, shortcut keycaps, text-field frames, segmented controls, compact headers, bordered push/combo controls, dialog panels, and Highlight-colored rows in Settings and Command Center), and tracks active/inactive title-bar focus via an O(1) `focusin` fast path.
 
 `win2kcss` supplies the system color tokens, dark scheme, DrawEdge bevel layers, whole-device-pixel zoom scaling, cursors, selection highlight, and 16px scrollbars. [client/chrome.ts](client/chrome.ts) maps Paseo 0.22's React Native Web markup onto those tokens.
-
-CSS cannot select on computed styles, so [client/web.ts](client/web.ts) watches the DOM while active and marks three things: bordered `<button>`, `[aria-haspopup="menu"]`, and `[aria-expanded]` controls (push buttons and combo boxes), the first opaque panel inside generic `role="dialog"` modals, and Highlight-colored rows inside Settings and Command Center.
 
 ## Limits
 
 - The chrome hooks into Paseo's `data-testid` names and ARIA roles. Built and tested against the Paseo 0.22.4 web UI in Chromium; a Paseo update that renames those can drop parts of it until this plugin follows.
-- The chrome needs CSS style queries on custom properties. The desktop app's Chromium has them; a browser without them gets the colors only.
 - Interface text uses Tahoma when installed, which overrides the interface font setting while the theme is selected.
 - Light-mode secondary text uses ButtonDkShadow (`#404040`), not GrayText (`#808080`): GrayText on ButtonFace is 2.6:1, too faint to read.
 - Generic dialogs and overlays without their own header title show "Paseo" in the caption bar.
@@ -83,7 +83,7 @@ paseo plugin install "$PWD"
 paseo plugin reload win2k-theme
 ```
 
-`bun run sync:win2kcss` copies `dist/css/win2k.min.css` and `dist/css/dark.min.css` from `../win2kcss` (or `WIN2KCSS_DIR`) into [client/win2kcss.ts](client/win2kcss.ts) so Paseo's plugin bundler can compile the plugin with no extra build step.
+`bun run sync:win2kcss` extracts only the tokens, cursors, selection, scrollbars, and dark scheme from `../win2kcss` (or `WIN2KCSS_DIR`) into [client/win2kcss.ts](client/win2kcss.ts) so Paseo's plugin bundler can compile the plugin with no extra build step and without shipping unused `.win2k-*` rules.
 
 `bun test` drives the client entry in [happy-dom](https://github.com/capricorn86/happy-dom) and checks the registered palettes, stylesheet and `data-theme` / `win2k-dark` lifecycle, push-button, dialog, and selected-row marking, and cleanup.
 

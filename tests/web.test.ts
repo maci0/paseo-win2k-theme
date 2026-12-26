@@ -102,7 +102,6 @@ test("registers both Windows 2000 light and dark palettes with Paseo 0.22 surfac
   ]);
 });
 
-// Its :has() rules make Chrome restyle the whole page on sidebar focus, so it is absent under other themes.
 test("adds no stylesheet, data-theme, or win2k-dark while another theme is selected", async () => {
   await settle();
   expect(styleSheets()).toEqual([]);
@@ -110,7 +109,7 @@ test("adds no stylesheet, data-theme, or win2k-dark while another theme is selec
   expect(document.body.classList.contains("win2k-dark")).toBe(false);
 });
 
-test("loads win2kcss and toggles data-theme and win2k-dark across light, dark, and other themes", async () => {
+test("loads zero-:has(), zero-@container win2kcss tokens and toggles data-theme and win2k-dark cleanly", async () => {
   selectTheme("light");
   await settle();
   const css = styleSheets().join("");
@@ -124,8 +123,12 @@ test("loads win2kcss and toggles data-theme and win2k-dark across light, dark, a
   expect(css).toContain("--win2k-progress");
   expect(css).toContain("--sys-face:#d4d0c8");
   expect(css).toContain(".win2k-dark");
-  expect(css).toContain("style(--colors-surface0: #d4d0c8)");
-  expect(css).toContain("style(--colors-surface0: #33383e)");
+  expect(css).not.toContain(":has(");
+  expect(css).not.toContain("[class*=");
+  expect(css).not.toContain("@container");
+  // No universal descendant selectors (` *` before `{` or `,`) that overload Blink's universal bucket.
+  const strippedCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  expect(strippedCss).not.toMatch(/[^\s{},;][ \t]+\*[ \t]*[{,]/);
   expect(document.body.getAttribute("data-theme")).toBe("win2k");
   expect(document.body.classList.contains("win2k-dark")).toBe(false);
 
@@ -145,22 +148,57 @@ test("loads win2kcss and toggles data-theme and win2k-dark across light, dark, a
 test("marks nothing while another theme is active", async () => {
   add('<button id="idle" style="border: 1px solid rgb(128, 128, 128)">Idle</button>');
   await settle();
-  expect(document.getElementById("idle")?.getAttribute("data-w2k-push")).toBeNull();
+  expect(document.getElementById("idle")?.getAttribute("data-w2k-control")).toBeNull();
 });
 
-test("marks bordered buttons and menu triggers as push buttons once the theme is active", async () => {
+test("classifies push buttons and combo dropdowns while skipping sidebar, composer, and chat items", async () => {
   selectTheme("light");
   add('<button id="push" style="border: 1px solid rgb(128, 128, 128)">OK</button>');
   add('<button id="row" style="border: 0">Row</button>');
-  add('<div id="dropdown" aria-haspopup="menu" style="border: 1px solid rgb(128, 128, 128)">One</div>');
-  add('<div id="expanded-dropdown" aria-expanded="false" style="border: 1px solid rgb(128, 128, 128)">Two</div>');
-  add('<div id="icon-menu" aria-haspopup="menu" style="border: 0">...</div>');
+  add(
+    '<div id="combo" aria-expanded="false" style="border: 1px solid rgb(128, 128, 128)">One<svg class="lucide-chevron-down"></svg></div>',
+  );
+  add(
+    '<div data-testid="agent-list-panel">' +
+      '<button id="plugin-row" aria-selected="false" style="border: 1px solid rgb(128, 128, 128)">Tasks</button>' +
+      '<div role="alert"><button id="alert-btn" style="border: 1px solid rgb(128, 128, 128)">Open settings</button></div>' +
+      "</div>",
+  );
+  add(
+    '<div data-testid="message-input-root">' +
+      '<button id="composer-plugin" style="border: 1px solid rgb(128, 128, 128)">Subscription</button>' +
+      "</div>",
+  );
+  add(
+    '<div data-testid="agent-chat-scroll">' +
+      '<button id="err-badge" style="border: 1px solid rgb(128, 128, 128)">x 1</button>' +
+      "</div>",
+  );
   await settle();
-  expect(document.getElementById("push")?.getAttribute("data-w2k-push")).toBe("true");
-  expect(document.getElementById("row")?.getAttribute("data-w2k-push")).toBe("false");
-  expect(document.getElementById("dropdown")?.getAttribute("data-w2k-push")).toBe("true");
-  expect(document.getElementById("expanded-dropdown")?.getAttribute("data-w2k-push")).toBe("true");
-  expect(document.getElementById("icon-menu")?.getAttribute("data-w2k-push")).toBe("false");
+  expect(document.getElementById("push")?.getAttribute("data-w2k-control")).toBe("push");
+  expect(document.getElementById("row")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("combo")?.getAttribute("data-w2k-control")).toBe("combo");
+  expect(document.getElementById("plugin-row")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("plugin-row")?.getAttribute("data-w2k-segment")).toBeNull();
+  expect(document.getElementById("alert-btn")?.getAttribute("data-w2k-control")).toBe("push");
+  expect(document.getElementById("composer-plugin")?.getAttribute("data-w2k-control")).toBe("none");
+  expect(document.getElementById("err-badge")?.getAttribute("data-w2k-control")).toBe("none");
+});
+
+test("marks segmented controls only when 2+ button[aria-selected] siblings share a container", async () => {
+  add(
+    '<div id="seg-wrap">' +
+      '<button id="seg-1" aria-selected="true">Default</button>' +
+      '<button id="seg-2" aria-selected="false">Wide</button>' +
+      "</div>",
+  );
+  add('<div id="lone-wrap"><button id="lone-btn" aria-selected="false">Tasks</button></div>');
+  await settle();
+  expect(document.getElementById("seg-wrap")?.getAttribute("data-w2k-segmented")).toBe("true");
+  expect(document.getElementById("seg-1")?.getAttribute("data-w2k-segment")).toBe("true");
+  expect(document.getElementById("seg-2")?.getAttribute("data-w2k-segment")).toBe("true");
+  expect(document.getElementById("lone-wrap")?.getAttribute("data-w2k-segmented")).toBeNull();
+  expect(document.getElementById("lone-btn")?.getAttribute("data-w2k-segment")).toBeNull();
 });
 
 test("frames the first opaque panel of a dialog whose role is set after mount", async () => {
@@ -232,6 +270,53 @@ test("tracks highlight-colored rows inside settings sidebar and command center i
   expect(document.getElementById("sec-a")?.getAttribute("data-w2k-selected")).toBe("true");
 });
 
+test("toggles sidebar focus attribute only when focus crosses between sidebar and main", async () => {
+  add(
+    '<div data-testid="wide-shell">' +
+      '<div id="sb-win"><div data-testid="agent-list-panel"><button id="sb-btn">WS</button></div><div data-testid="sidebar-footer"></div></div>' +
+      '<div id="main-win"><div data-testid="composer-dock-header" id="main-hdr"><button id="main-btn">Act</button></div></div>' +
+      "</div>",
+  );
+  await settle();
+  const sbWin = document.getElementById("sb-win")!;
+  const mainHdr = document.getElementById("main-hdr")!;
+  expect(sbWin.getAttribute("data-w2k-win")).toBe("sidebar");
+  expect(document.getElementById("main-win")?.getAttribute("data-w2k-win")).toBe("main");
+  expect(mainHdr.getAttribute("data-w2k-title")).toBe("Paseo");
+
+  document.getElementById("sb-btn")?.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+  expect(sbWin.getAttribute("data-w2k-sidebar-focus")).toBe("true");
+  expect(mainHdr.getAttribute("data-w2k-sidebar-focus")).toBe("true");
+
+  document.getElementById("main-btn")?.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+  expect(sbWin.getAttribute("data-w2k-sidebar-focus")).toBeNull();
+  expect(mainHdr.getAttribute("data-w2k-sidebar-focus")).toBeNull();
+});
+
+test("marks settings groupboxes, shortcut keycaps, FormTextInput frames, and compact headers only outside wide-shell", async () => {
+  selectTheme("light");
+  add(
+    '<div data-testid="settings-detail-pane">' +
+      '<div id="settings-card" style="background-color: rgb(255, 255, 255); border-top: 1px solid rgb(128, 128, 128); overflow: hidden">' +
+      '<div data-testid="shortcut-row-cmd">' +
+      '<div id="kbd-badge"><div></div><div dir="auto">Ctrl+K</div></div>' +
+      "</div>" +
+      '<div id="field-frame" tabindex="-1"><div style="display: contents"><input id="field-input" /></div></div>' +
+      "</div>" +
+      "</div>",
+  );
+  add('<div id="compact-row"><div><button data-testid="menu-button" id="compact-menu">M</button></div></div>');
+  add(
+    '<div data-testid="wide-shell"><div id="wide-row"><div><button data-testid="menu-button" id="wide-menu">M</button></div></div></div>',
+  );
+  await settle();
+  expect(document.getElementById("settings-card")?.getAttribute("data-w2k-group")).toBe("true");
+  expect(document.getElementById("kbd-badge")?.getAttribute("data-w2k-kbd")).toBe("true");
+  expect(document.getElementById("field-frame")?.getAttribute("data-w2k-field")).toBe("true");
+  expect(document.getElementById("compact-row")?.getAttribute("data-w2k-compact-header")).toBe("true");
+  expect(document.getElementById("wide-row")?.getAttribute("data-w2k-compact-header")).toBeNull();
+});
+
 test("cleanup removes the stylesheet, clears data-theme and win2k-dark, and stops marking", async () => {
   await cleanup();
   expect(document.head.querySelectorAll("style").length).toBe(0);
@@ -239,5 +324,5 @@ test("cleanup removes the stylesheet, clears data-theme and win2k-dark, and stop
   expect(document.body.classList.contains("win2k-dark")).toBe(false);
   add('<button id="late" style="border: 1px solid rgb(128, 128, 128)">Late</button>');
   await settle();
-  expect(document.getElementById("late")?.getAttribute("data-w2k-push")).toBeNull();
+  expect(document.getElementById("late")?.getAttribute("data-w2k-control")).toBeNull();
 });

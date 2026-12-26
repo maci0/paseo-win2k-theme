@@ -1,32 +1,40 @@
 // Windows 2000 chrome bridge for Paseo 0.22+ web and desktop apps, built on win2kcss.
-// Colors, DrawEdge bevels, scrollbars, cursors, and scaling tokens come from win2kcss
-// (loaded alongside this sheet while the theme is active); this bridge maps Paseo's
-// React Native Web markup onto those tokens.
+// Contains zero :has() selectors, zero @container queries, and zero universal ` *`
+// descendant selectors: client/web.ts mounts this stylesheet only while a Windows 2000
+// palette is active and stamps structural attributes once on mount.
 
-const SIDEBAR = `div:has(> [data-testid="sidebar-footer"])`;
 const HEADER = `[data-testid="composer-dock-header"]`;
 const NEW_WS_HEADER = `[data-testid="new-workspace-header"]`;
-const HEADERS = `:is(${HEADER}, ${NEW_WS_HEADER})`;
+export const COMPACT_HEADER_ATTRIBUTE = "data-w2k-compact-header";
+const COMPACT_HEADER = `[${COMPACT_HEADER_ATTRIBUTE}="true"]`;
+const HEADERS = `:is(${HEADER}, ${NEW_WS_HEADER}, ${COMPACT_HEADER})`;
 const TAB = `[data-testid="workspace-tabs-row"] [data-testid^="workspace-tab-"][role="button"]`;
-const SIDEBAR_FOCUSED = `#root:has(:is([data-testid="agent-list-panel"], [data-testid="settings-sidebar"]):focus-within)`;
 
-// Windows and their frames exist only in the wide layout; compact screens keep the chrome alone.
-const SIDEBARS = `[data-testid="wide-shell"] :is(${SIDEBAR}, [data-testid="settings-sidebar"])`;
-const DECK = `[data-testid^="workspace-deck-entry-"]`;
-const NEW_WS_WINDOW = `div:has(> ${NEW_WS_HEADER})`;
-const MAIN_WINDOW = `[data-testid="wide-shell"] :is(${DECK}, [data-testid="settings-detail-pane"], ${NEW_WS_WINDOW}, div:has(> ${HEADER}):not(${DECK} *):not([data-testid="settings-detail-pane"] *))`;
+// Fast hashed leaf selectors (avoids Blink's universal `*` bucket on ancestor checks).
+const TEXT = `:is([dir="auto"], span)`;
+const SVG_ICON = `:is(svg, path, line, polyline, circle, rect, polygon)`;
 
-const SEGMENT_BUTTON = `button[aria-selected]:not(${TAB}):not([data-testid^="sidebar-"])`;
-const SEGMENTED = `div:has(> ${SEGMENT_BUTTON}):not([data-testid="workspace-tabs-row"])`;
-
-export const PUSH_BUTTON_ATTRIBUTE = "data-w2k-push";
+export const CONTROL_ATTRIBUTE = "data-w2k-control";
 export const DIALOG_PANEL_ATTRIBUTE = "data-w2k-dialog-panel";
 export const SELECTED_ROW_ATTRIBUTE = "data-w2k-selected";
+export const WINDOW_ATTRIBUTE = "data-w2k-win";
+export const TRANSPARENT_ATTRIBUTE = "data-w2k-transparent";
+export const TITLE_ATTRIBUTE = "data-w2k-title";
+export const MENU_OFFSET_ATTRIBUTE = "data-w2k-menu-offset";
+export const SIDEBAR_FOCUS_ATTRIBUTE = "data-w2k-sidebar-focus";
+export const SEGMENTED_ATTRIBUTE = "data-w2k-segmented";
+export const SEGMENT_ATTRIBUTE = "data-w2k-segment";
+export const FIELD_ATTRIBUTE = "data-w2k-field";
+export const GROUP_ATTRIBUTE = "data-w2k-group";
+export const KBD_ATTRIBUTE = "data-w2k-kbd";
 export const DARK_CLASS = "win2k-dark";
 
-const PUSH_BASE = `[${PUSH_BUTTON_ATTRIBUTE}="true"]:not(${TAB}):not(${HEADERS} *):not(${SEGMENT_BUTTON}):not([role="switch"]):not([role="checkbox"]):not([data-menu-item="true"])`;
-const COMBO = `${PUSH_BASE}:has(svg.lucide-chevron-down)`;
-const PUSH = `${PUSH_BASE}:not(:has(svg.lucide-chevron-down))`;
+const PUSH = `[${CONTROL_ATTRIBUTE}="push"]`;
+const COMBO = `[${CONTROL_ATTRIBUTE}="combo"]`;
+const SIDEBAR_WIN = `[${WINDOW_ATTRIBUTE}="sidebar"]`;
+const MAIN_WIN = `[${WINDOW_ATTRIBUTE}="main"]`;
+const COMPOSER_PRIMARY = `:is([data-testid="workspace-create-submit"], [data-testid="message-input-root"] :is(button, [role="button"]):is([aria-label*="Send" i], [aria-label*="Stop" i], [aria-label*="voice mode" i]))`;
+const MENU_ITEM = `:is([data-menu-item="true"], [role="menuitem"], [role="option"], [role="menu"] [role="button"])`;
 
 /** The light and dark palettes' root variables as Paseo writes them. */
 export const PALETTE_VARIABLES: Readonly<Record<string, string>> = {
@@ -41,429 +49,526 @@ export const DARK_PALETTE_VARIABLES: Readonly<Record<string, string>> = {
   "--colors-accent": "#1c4f7c",
 };
 
-const styleQuery = (vars: Readonly<Record<string, string>>) =>
-  `(${Object.entries(vars)
-    .map(([name, value]) => `style(${name}: ${value})`)
-    .join(" and ")})`;
-
-const PALETTE_QUERY = `${styleQuery(PALETTE_VARIABLES)} or ${styleQuery(DARK_PALETTE_VARIABLES)}`;
-
 export const CHROME_CSS = `
-@container ${PALETTE_QUERY} {
-  body[data-theme="win2k"] {
-    /* Preserve Paseo's configured font-size ramp while applying win2kcss's Tahoma stack. */
-    font: revert;
-    letter-spacing: revert;
+body[data-theme="win2k"] {
+  /* Preserve Paseo's configured font-size ramp while applying win2kcss's Tahoma stack. */
+  font: revert;
+  letter-spacing: revert;
 
-    /* Derived shades Paseo computes from the palette that Windows 2000 draws differently. */
-    --colors-accent-foreground: var(--sys-sel-text);
-    --colors-primary: var(--sys-sel);
-    --colors-primary-foreground: var(--sys-sel-text);
-    --colors-surface-sidebar-hover: var(--sys-face);
-    --colors-surface-sidebar-selected: var(--sys-sel);
-    --colors-surface3: var(--sys-face);
-    --enrm-selection-bg: var(--sys-sel);
-    --paseo-ui-font: var(--win2k-font);
-  }
+  /* Derived shades Paseo computes from the palette that Windows 2000 draws differently. */
+  --colors-accent-foreground: var(--sys-sel-text);
+  --colors-primary: var(--sys-sel);
+  --colors-primary-foreground: var(--sys-sel-text);
+  --colors-surface-sidebar-hover: var(--sys-face);
+  --colors-surface-sidebar-selected: var(--sys-sel);
+  --colors-surface3: var(--sys-face);
+  --enrm-selection-bg: var(--sys-sel);
+  --paseo-ui-font: var(--win2k-font);
+}
 
-  /* body, not #root: overlays and dialogs mount in #overlay-root or direct <body> children. */
-  body[data-theme="win2k"] * {
-    border-radius: 0 !important;
-  }
+/* Square corners everywhere while this stylesheet is mounted (bare * avoids ancestor walks). */
+* {
+  border-radius: 0 !important;
+}
 
-  /* Cursors from win2kcss cursors.css: arrow on controls, hand on links, I-beam in text fields. */
-  body[data-theme="win2k"] :is(button, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"], [aria-haspopup="menu"], [aria-expanded]) {
-    cursor: var(--win2k-cursor-arrow) !important;
-  }
-  body[data-theme="win2k"] :is(a[href], [role="link"]) {
-    cursor: var(--win2k-cursor-link) !important;
-  }
-  body[data-theme="win2k"] :is(textarea, input, [contenteditable="true"]) {
-    cursor: var(--win2k-cursor-text) !important;
-  }
-  body[data-theme="win2k"] :is([data-testid="left-sidebar-resize-handle"], [data-testid="workspace-split-resize-handle"]) {
-    cursor: var(--win2k-cursor-ew) !important;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-split-resize-handle"][aria-orientation="horizontal"] {
-    cursor: var(--win2k-cursor-ns) !important;
-  }
+/* Defeat Paseo's overlay scrollbar hiding so real 16px win2kcss scrollbars draw everywhere. */
+[data-overlay-scrollbar="true"]::-webkit-scrollbar {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+[data-testid="workspace-overlay-scrollbar"] {
+  display: none !important;
+}
 
-  /* Restore real 16px win2kcss scrollbars on chat streams instead of the rounded overlay pill. */
-  body[data-theme="win2k"] [data-overlay-scrollbar="true"]::-webkit-scrollbar {
-    display: block !important;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-overlay-scrollbar"] {
-    display: none !important;
-  }
+/* Cursors from win2kcss cursors.css: arrow on controls, hand on links, I-beam in text fields. */
+:is(button, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="checkbox"], [role="switch"], [aria-haspopup="menu"], [aria-expanded]) {
+  cursor: var(--win2k-cursor-arrow) !important;
+}
+:is(a[href], [role="link"]) {
+  cursor: var(--win2k-cursor-link) !important;
+}
+:is(textarea, input, [contenteditable="true"]) {
+  cursor: var(--win2k-cursor-text) !important;
+}
+:is([data-testid="left-sidebar-resize-handle"], [data-testid="workspace-split-resize-handle"]) {
+  cursor: var(--win2k-cursor-ew) !important;
+}
+[data-testid="workspace-split-resize-handle"][aria-orientation="horizontal"] {
+  cursor: var(--win2k-cursor-ns) !important;
+}
 
-  /* Desktop: #3a6ea5 shows between the raised sidebar and main window frames. */
-  [data-testid="wide-shell"] {
-    background-color: var(--sys-desktop) !important;
-  }
-  [data-testid="wide-shell"] :is(:has(${HEADERS}), [data-testid="leading-region-slot"], [data-testid="agent-list-panel"]) {
-    background-color: transparent !important;
-  }
-  :is(${SIDEBARS}, ${MAIN_WINDOW}) {
-    margin: 5px;
-    border: var(--win2k-edge) solid transparent !important;
-  }
-  ${SIDEBARS} {
-    background: var(--win2k-frame), var(--sys-window) !important;
-  }
-  ${MAIN_WINDOW} {
-    background: var(--win2k-frame), var(--sys-face) !important;
-  }
+/* Desktop: desktop color shows between the raised sidebar and main window frames. */
+[data-testid="wide-shell"] {
+  background-color: var(--sys-desktop) !important;
+}
+[data-testid="wide-shell"] :is([${TRANSPARENT_ATTRIBUTE}="true"], [data-testid="leading-region-slot"], [data-testid="agent-list-panel"]) {
+  background-color: transparent !important;
+}
+:is(${SIDEBAR_WIN}, ${MAIN_WIN}) {
+  margin: 5px;
+  border: var(--win2k-edge) solid transparent !important;
+}
+${SIDEBAR_WIN} {
+  background: var(--win2k-frame), var(--sys-window) !important;
+}
+${MAIN_WIN} {
+  background: var(--win2k-frame), var(--sys-face) !important;
+}
 
-  /* Title bars: win2kcss caption gradients, switching active/inactive with sidebar focus. */
-  ${HEADERS} {
-    background: var(--win2k-titlebar) !important;
-    min-height: 36px;
-  }
-  ${HEADERS} :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]),
-  ${HEADERS} :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]) * {
-    color: var(--sys-title-text) !important;
-    font-weight: 700 !important;
-  }
-  ${SIDEBARS}::before {
-    content: "Paseo";
-    flex: none;
-    height: 18px;
-    padding: 0 4px;
-    font: 700 var(--win2k-font-size) / 18px var(--win2k-font);
-    color: var(--sys-ititle-text);
-    background: var(--win2k-ititlebar);
-  }
-  ${SIDEBAR_FOCUSED} ${SIDEBARS}::before {
-    color: var(--sys-title-text);
-    background: var(--win2k-titlebar);
-  }
-  /* Screens without a workspace title get the app name; Settings and New workspace get their own. */
-  ${HEADERS}:where(:not(:has([data-testid="workspace-header-title"])))::before {
-    content: "Paseo";
-    position: absolute;
-    top: 0;
-    left: 8px;
-    line-height: 36px;
-    font-weight: 700;
-    color: var(--sys-title-text);
-  }
-  ${HEADERS}:has([data-testid="menu-button"]):not(:has([data-testid="workspace-header-title"]))::before {
-    left: 40px;
-  }
-  [data-testid="settings-detail-pane"] ${HEADER}::before {
-    content: "Settings";
-  }
-  ${NEW_WS_HEADER}::before {
-    content: "New workspace";
-  }
-  ${SIDEBAR_FOCUSED} ${HEADERS} {
-    background: var(--win2k-ititlebar) !important;
-  }
-  ${SIDEBAR_FOCUSED} ${HEADERS}::before,
-  ${SIDEBAR_FOCUSED} ${HEADERS} :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]),
-  ${SIDEBAR_FOCUSED} ${HEADERS} :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]) * {
-    color: var(--sys-ititle-text) !important;
-  }
+/* Title bars: win2kcss active/inactive caption gradients, toggled O(1) via data-w2k-sidebar-focus. */
+${HEADERS} {
+  background: var(--win2k-titlebar) !important;
+  min-height: 36px;
+}
+${HEADERS}[${SIDEBAR_FOCUS_ATTRIBUTE}="true"] {
+  background: var(--win2k-ititlebar) !important;
+}
+${HEADERS} [data-testid="workspace-header-title"],
+${HEADERS} [data-testid="workspace-header-title"] ${TEXT} {
+  color: var(--sys-title-text) !important;
+  font-weight: 700 !important;
+}
+${HEADERS} [data-testid="workspace-header-subtitle"],
+${HEADERS} [data-testid="workspace-header-subtitle"] ${TEXT},
+${COMPACT_HEADER} ${TEXT} {
+  color: var(--sys-title-text) !important;
+}
+${HEADERS} [data-testid="workspace-header-subtitle"],
+${HEADERS} [data-testid="workspace-header-subtitle"] ${TEXT} {
+  font-weight: 400 !important;
+  opacity: 0.9;
+}
+${COMPACT_HEADER} ${SVG_ICON} {
+  color: var(--sys-title-text) !important;
+  stroke: var(--sys-title-text) !important;
+}
+${HEADERS}[${SIDEBAR_FOCUS_ATTRIBUTE}="true"] :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]),
+${HEADERS}[${SIDEBAR_FOCUS_ATTRIBUTE}="true"] :is([data-testid="workspace-header-title"], [data-testid="workspace-header-subtitle"]) ${TEXT} {
+  color: var(--sys-ititle-text) !important;
+}
+${SIDEBAR_WIN}::before {
+  content: "Paseo";
+  flex: none;
+  height: 18px;
+  padding: 0 4px;
+  font: 700 var(--win2k-font-size) / 18px var(--win2k-font);
+  color: var(--sys-ititle-text);
+  background: var(--win2k-ititlebar);
+}
+${SIDEBAR_WIN}[${SIDEBAR_FOCUS_ATTRIBUTE}="true"]::before {
+  color: var(--sys-title-text);
+  background: var(--win2k-titlebar);
+}
+${HEADERS}[${TITLE_ATTRIBUTE}]::before {
+  content: attr(${TITLE_ATTRIBUTE});
+  position: absolute;
+  top: 0;
+  left: 8px;
+  line-height: 36px;
+  font-weight: 700;
+  color: var(--sys-title-text);
+}
+${HEADERS}[${MENU_OFFSET_ATTRIBUTE}="true"]::before {
+  left: 40px;
+}
+${HEADERS}[${SIDEBAR_FOCUS_ATTRIBUTE}="true"]::before {
+  color: var(--sys-ititle-text);
+}
 
-  /* Caption buttons (header and Electron window controls): raised push-button bevel. */
-  ${HEADERS} [role="button"],
-  [data-testid="desktop-window-controls"] [role="button"] {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-raised), var(--sys-face) !important;
-    color: var(--sys-text) !important;
-  }
-  ${HEADERS} [role="button"] *,
-  [data-testid="desktop-window-controls"] [role="button"] * {
-    color: var(--sys-text) !important;
-  }
-  ${HEADERS} [role="button"]:active,
-  [data-testid="desktop-window-controls"] [role="button"]:active {
-    background: var(--win2k-pressed), var(--sys-face) !important;
-  }
+/* Caption buttons (header and Electron window controls): raised push-button bevel. */
+${HEADERS} :is(button, [role="button"]),
+[data-testid="desktop-window-controls"] :is(button, [role="button"]) {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+  color: var(--sys-text) !important;
+}
+${HEADERS} :is(button, [role="button"]) ${TEXT},
+[data-testid="desktop-window-controls"] :is(button, [role="button"]) ${TEXT} {
+  color: var(--sys-text) !important;
+}
+${HEADERS} :is(button, [role="button"]) ${SVG_ICON},
+[data-testid="desktop-window-controls"] :is(button, [role="button"]) ${SVG_ICON} {
+  color: var(--sys-text) !important;
+  stroke: var(--sys-text) !important;
+}
+${HEADERS} :is(button, [role="button"]):active,
+[data-testid="desktop-window-controls"] :is(button, [role="button"]):active {
+  background: var(--win2k-pressed), var(--sys-face) !important;
+}
 
-  /* Flat toolbar buttons (win2k-tool): 1px raised edge on hover, sunken on press. */
-  :is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) [role="button"]:not(${TAB}):not([data-testid="workspace-create-submit"]):hover {
-    background: var(--win2k-raised-thin) !important;
-    box-shadow: none !important;
-  }
-  :is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) [role="button"]:not(${TAB}):not([data-testid="workspace-create-submit"]):is(:active, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) {
-    background: var(--win2k-sunken-thin) !important;
-    box-shadow: none !important;
-  }
+/* Flat toolbar buttons (win2k-tool): 1px raised edge on hover, sunken on press/open. */
+[data-testid="message-input-root"] :is(button, [role="button"]):not(${COMPOSER_PRIMARY}) {
+  border: var(--win2k-px) solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"]):not(${TAB}):not(${COMPOSER_PRIMARY}):hover {
+  background: var(--win2k-raised-thin) !important;
+  box-shadow: none !important;
+}
+:is([data-testid="message-input-root"], [data-testid="sidebar-footer"], [data-testid="workspace-tabs-row"]) :is(button, [role="button"]):not(${TAB}):not(${COMPOSER_PRIMARY}):is(:active, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) {
+  background: var(--win2k-sunken-thin) !important;
+  box-shadow: none !important;
+}
 
-  /* Workspace tabs (win2k-tab): chamfered upper corners, active tab joined to the page below. */
-  [data-testid="workspace-tabs-row"] {
-    border-bottom-color: var(--sys-hilight) !important;
-  }
-  ${TAB} {
-    border: 0 !important;
-    background: var(--win2k-tab) !important;
-    margin-top: 2px;
-  }
-  ${TAB}[aria-selected="true"] {
-    margin-top: 0;
-    margin-bottom: -1px;
-    z-index: 1;
-  }
+/* Workspace tabs (win2k-tab): chamfered upper corners, active tab joined seamlessly to the page below. */
+[data-testid="workspace-tabs-row"] {
+  padding-top: 4px !important;
+  align-items: flex-end !important;
+  background-color: var(--sys-face) !important;
+  border-bottom: var(--win2k-px) solid var(--sys-hilight) !important;
+  overflow: visible !important;
+}
+[data-testid="workspace-tabs-row"] [data-testid="workspace-tabs-scroll"] {
+  overflow-y: visible !important;
+}
+[data-testid="workspace-tabs-row"] [data-testid="workspace-tabs-scroll"] > div {
+  align-items: flex-end !important;
+  overflow: visible !important;
+}
+${TAB} {
+  border: 0 !important;
+  background: var(--win2k-tab) !important;
+  margin-top: 2px !important;
+  padding-top: 3px !important;
+}
+${TAB}[aria-selected="true"] {
+  margin-top: 0 !important;
+  margin-bottom: -1px !important;
+  padding-bottom: 2px !important;
+  z-index: 2 !important;
+}
 
-  /* Selected sidebar, settings sidebar, and command-center rows: Highlight navy with white text. */
-  [data-testid^="sidebar-"][aria-selected="true"],
-  [data-testid^="sidebar-"][aria-selected="true"] *,
-  [${SELECTED_ROW_ATTRIBUTE}="true"],
-  [${SELECTED_ROW_ATTRIBUTE}="true"] * {
-    color: var(--sys-sel-text) !important;
-  }
-  [${SELECTED_ROW_ATTRIBUTE}="true"] {
-    background-color: var(--sys-sel) !important;
-  }
-  [data-testid^="sidebar-"][aria-selected="true"] :is(svg.lucide, svg.lucide *),
-  [${SELECTED_ROW_ATTRIBUTE}="true"] :is(svg.lucide, svg.lucide *) {
-    stroke: var(--sys-sel-text) !important;
-  }
-  /* Keep hovered trailing action buttons flat on the Highlight navy row instead of drawing a grey box. */
-  [data-testid^="sidebar-"][aria-selected="true"] [tabindex="0"] {
-    background: transparent !important;
-    border-color: transparent !important;
-  }
-  [data-testid^="sidebar-"][aria-selected="true"] [tabindex="0"]:hover {
-    outline: var(--win2k-px) solid var(--sys-sel-text);
-    outline-offset: -1px;
-  }
-  /* Match Paseo's SVG trailing-action fade scrim to Highlight navy on selected sidebar rows. */
-  [data-testid^="sidebar-"][aria-selected="true"] linearGradient stop {
-    stop-color: var(--sys-sel) !important;
-  }
+/* Composer track pills (e.g. "4/4 tasks", "Standard"): compact spaced Win2K raised buttons. */
+[data-testid="composer-track-scroll"] > div > div {
+  gap: 6px !important;
+  padding: 2px 0 !important;
+}
+[data-testid="composer-track-scroll"] [role="button"] {
+  min-height: 24px !important;
+  padding: 2px 8px !important;
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+  color: var(--sys-text) !important;
+  box-shadow: none !important;
+}
+[data-testid="composer-track-scroll"] [role="button"] ${TEXT} {
+  color: var(--sys-text) !important;
+}
+[data-testid="composer-track-scroll"] [role="button"]:active {
+  background: var(--win2k-pressed), var(--sys-face) !important;
+}
+[data-testid="composer-track-scroll"] [role="button"][aria-expanded="true"] {
+  background: var(--win2k-pressed), var(--win2k-dither) !important;
+}
 
-  /* Toggle switches (win2k-switch): sunken track with a raised 3D thumb. */
-  body[data-theme="win2k"] [role="switch"] [data-switch-track="true"] {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-sunken), var(--sys-face) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] [role="switch"][aria-checked="true"] [data-switch-track="true"] {
-    background: var(--win2k-sunken), var(--sys-sel) !important;
-  }
-  body[data-theme="win2k"] [role="switch"] [data-switch-track="true"] > div {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-raised), var(--sys-face) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] [role="switch"]:is([aria-disabled="true"], :disabled) [data-switch-track="true"] {
-    background: var(--win2k-sunken), var(--sys-face) !important;
-  }
-  body[data-theme="win2k"] [role="switch"]:is([aria-disabled="true"], :disabled) [data-switch-track="true"] > div {
-    background: var(--win2k-raised), var(--win2k-dither) !important;
-  }
-  body[data-theme="win2k"] [role="switch"]:focus-visible [data-switch-track="true"] {
-    outline: 1px dotted var(--sys-text) !important;
-    outline-offset: 2px;
-  }
+/* Settings cards as Windows 2000 etched groupboxes on --sys-face so 3D sunken inputs pop. */
+[${GROUP_ATTRIBUTE}="true"] {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-etched), var(--sys-face) !important;
+}
+[${GROUP_ATTRIBUTE}="true"] > div + div {
+  border-top: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-etched-h) !important;
+}
 
-  /* Segmented controls (win2k-segmented / win2k-segment): sunken strip with latched dithered selection. */
-  body[data-theme="win2k"] ${SEGMENTED} {
-    padding: 1px !important;
-    gap: 0 !important;
-    border: var(--win2k-px) solid transparent !important;
-    background: var(--win2k-sunken-thin), var(--sys-face) !important;
-  }
-  body[data-theme="win2k"] ${SEGMENTED} > ${SEGMENT_BUTTON} {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-raised), var(--sys-face) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] ${SEGMENTED} > ${SEGMENT_BUTTON} * {
-    color: var(--sys-text) !important;
-  }
-  body[data-theme="win2k"] ${SEGMENTED} > ${SEGMENT_BUTTON}:active:not([aria-selected="true"]) {
-    background: var(--win2k-pressed), var(--sys-face) !important;
-  }
-  body[data-theme="win2k"] ${SEGMENTED} > ${SEGMENT_BUTTON}[aria-selected="true"] {
-    background: var(--win2k-pressed), var(--win2k-dither) !important;
-  }
+/* Shortcut keycaps: crisp raised Win2K keycaps on Settings -> Shortcuts, clean text in menus/command center. */
+[data-testid^="shortcut-row-"] [${KBD_ATTRIBUTE}="true"] {
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-raised-thin), var(--sys-face) !important;
+  padding: 1px 6px !important;
+}
+[${KBD_ATTRIBUTE}="true"] > div:first-child {
+  display: none !important;
+}
+[data-testid^="shortcut-row-"] [${KBD_ATTRIBUTE}="true"] ${TEXT} {
+  color: var(--sys-text) !important;
+}
 
-  /* Checkboxes outside menus: sunken white box with black tick. */
-  body[data-theme="win2k"] [role="checkbox"]:not([data-menu-item="true"]) > div:first-child {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-sunken), var(--sys-window) !important;
-  }
-  body[data-theme="win2k"] [role="checkbox"]:not([data-menu-item="true"]) > div:first-child svg {
-    color: var(--sys-window-text) !important;
-    stroke: var(--sys-window-text) !important;
-  }
+/* Chat stream markdown links, inline code, code blocks, and collapsed tool-call summaries. */
+.enrm-text a {
+  color: var(--sys-hot) !important;
+  font-variant-emoji: text !important;
+}
+.enrm-text code {
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken-thin), var(--sys-window) !important;
+  padding: 0 3px !important;
+}
+.enrm-text pre code {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+.enrm-text pre {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-window) !important;
+}
+:is([data-testid="tool-call-group"], [data-testid="tool-call-badge"]) > div:first-child {
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken-thin), var(--sys-window) !important;
+}
 
-  /* Text fields, search containers, composer, and read-only user prompts: sunken 2px well. */
-  [data-testid="message-input-root"] > * > * > *:first-child,
-  body[data-theme="win2k"] [data-testid$="-container"]:has(input),
-  body[data-theme="win2k"] :is(input, textarea):not([data-testid="message-input-root"] *):not([data-testid$="-container"] *) {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-sunken), var(--sys-window) !important;
-    color: var(--sys-window-text) !important;
-  }
-  body[data-theme="win2k"] [data-testid$="-container"]:has(input) input {
-    border: 0 !important;
-    background: transparent !important;
-    color: var(--sys-window-text) !important;
-  }
-  [data-testid="user-message"] {
-    --colors-surface3: var(--sys-window);
-  }
-  [data-testid="user-message"] > * > *:first-child {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-sunken), var(--sys-window) !important;
-  }
+/* Selected sidebar, settings sidebar, and command-center rows: Highlight with white text and icons. */
+:is([data-testid^="sidebar-"], [data-testid^="plugin-sidebar-"])[aria-selected="true"],
+:is([data-testid^="sidebar-"], [data-testid^="plugin-sidebar-"])[aria-selected="true"] ${TEXT},
+[${SELECTED_ROW_ATTRIBUTE}="true"],
+[${SELECTED_ROW_ATTRIBUTE}="true"] ${TEXT} {
+  color: var(--sys-sel-text) !important;
+}
+[${SELECTED_ROW_ATTRIBUTE}="true"] {
+  background-color: var(--sys-sel) !important;
+}
+:is([data-testid^="sidebar-"], [data-testid^="plugin-sidebar-"])[aria-selected="true"] ${SVG_ICON},
+[${SELECTED_ROW_ATTRIBUTE}="true"] ${SVG_ICON} {
+  stroke: var(--sys-sel-text) !important;
+}
+/* Keep hovered trailing action buttons flat on the Highlight row instead of drawing a grey box. */
+[data-testid^="sidebar-"][aria-selected="true"] [tabindex="0"] {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+[data-testid^="sidebar-"][aria-selected="true"] [tabindex="0"]:hover {
+  outline: var(--win2k-px) solid var(--sys-sel-text);
+  outline-offset: -1px;
+}
+/* Match Paseo's SVG trailing-action fade scrim to Highlight on selected sidebar rows. */
+[data-testid^="sidebar-"][aria-selected="true"] linearGradient stop {
+  stop-color: var(--sys-sel) !important;
+}
 
-  /* Push buttons (win2k-button): raised bevel on face grey, sunken when pressed, embossed when disabled. */
-  body[data-theme="win2k"] ${PUSH},
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"] {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-raised), var(--sys-face) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"]:not(:disabled, [aria-disabled="true"]) {
-    outline: var(--win2k-px) solid var(--sys-frame);
-    outline-offset: -1px;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"] > div {
-    background: transparent !important;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"] :is(svg, svg *) {
-    stroke: var(--sys-text) !important;
-  }
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"]:is(:disabled, [aria-disabled="true"]) :is(svg, svg *) {
-    stroke: var(--sys-gray-text) !important;
-  }
-  body[data-theme="win2k"] ${PUSH}:active:not(:disabled, [aria-disabled="true"]),
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"]:active:not(:disabled, [aria-disabled="true"]) {
-    background: var(--win2k-pressed), var(--sys-face) !important;
-  }
-  body[data-theme="win2k"] ${PUSH}:focus-visible,
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"]:focus-visible {
-    outline: 1px dotted var(--sys-text) !important;
-    outline-offset: -4px;
-  }
-  body[data-theme="win2k"] ${PUSH} *,
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"] * {
-    color: var(--sys-text) !important;
-  }
-  body[data-theme="win2k"] ${PUSH}:is(:disabled, [aria-disabled="true"]),
-  body[data-theme="win2k"] ${PUSH}:is(:disabled, [aria-disabled="true"]) *,
-  body[data-theme="win2k"] [data-testid="workspace-create-submit"]:is(:disabled, [aria-disabled="true"]) * {
-    color: var(--sys-gray-text) !important;
-    text-shadow: 1px 1px var(--sys-hilight);
-  }
-  body[data-theme="win2k"].${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]),
-  body[data-theme="win2k"].${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]) *,
-  body[data-theme="win2k"].${DARK_CLASS} [data-testid="workspace-create-submit"]:is(:disabled, [aria-disabled="true"]) * {
-    text-shadow: none;
-  }
+/* Toggle switches (win2k-switch): sunken track with a raised 3D thumb. */
+[role="switch"] [data-switch-track="true"] {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-face) !important;
+  box-shadow: none !important;
+}
+[role="switch"][aria-checked="true"] [data-switch-track="true"] {
+  background: var(--win2k-sunken), var(--sys-sel) !important;
+}
+[role="switch"] [data-switch-track="true"] > div {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+  box-shadow: none !important;
+}
+[role="switch"]:is([aria-disabled="true"], :disabled) {
+  opacity: 1 !important;
+}
+[role="switch"]:is([aria-disabled="true"], :disabled) [data-switch-track="true"] {
+  background: var(--win2k-sunken), var(--sys-face) !important;
+}
+[role="switch"]:is([aria-disabled="true"], :disabled) [data-switch-track="true"] > div {
+  background: var(--win2k-raised), var(--win2k-dither) !important;
+}
+[role="switch"]:focus-visible [data-switch-track="true"] {
+  outline: 1px dotted var(--sys-text) !important;
+  outline-offset: 2px;
+}
 
-  /* Combo-box dropdowns (win2k-select): sunken field with 16px raised drop-down arrow button. */
-  body[data-theme="win2k"] ${COMBO} {
-    border: var(--win2k-edge) solid transparent !important;
-    padding-right: 22px !important;
-    background: var(--win2k-select), var(--sys-window) !important;
-    color: var(--sys-window-text) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] ${COMBO} * {
-    color: var(--sys-window-text) !important;
-  }
-  body[data-theme="win2k"] ${COMBO} svg.lucide-chevron-down {
-    display: none !important;
-  }
-  body[data-theme="win2k"] ${COMBO}:focus-visible {
-    background: var(--win2k-select-focus), var(--sys-window) !important;
-    outline: 0 !important;
-    color: var(--sys-sel-text) !important;
-  }
-  body[data-theme="win2k"] ${COMBO}:focus-visible * {
-    color: var(--sys-sel-text) !important;
-  }
-  body[data-theme="win2k"] ${COMBO}:is(:disabled, [aria-disabled="true"]) {
-    background: var(--win2k-select-disabled), var(--sys-face) !important;
-    color: var(--sys-gray-text) !important;
-  }
-  body[data-theme="win2k"] ${COMBO}:is(:disabled, [aria-disabled="true"]) * {
-    color: var(--sys-gray-text) !important;
-  }
+/* Segmented controls (win2k-segmented / win2k-segment): sunken strip with latched dithered selection. */
+[${SEGMENTED_ATTRIBUTE}="true"] {
+  padding: 1px !important;
+  gap: 0 !important;
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken-thin), var(--sys-face) !important;
+}
+[${SEGMENT_ATTRIBUTE}="true"] {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+  box-shadow: none !important;
+}
+[${SEGMENT_ATTRIBUTE}="true"] ${TEXT} {
+  color: var(--sys-text) !important;
+}
+[${SEGMENT_ATTRIBUTE}="true"]:active:not([aria-selected="true"]) {
+  background: var(--win2k-pressed), var(--sys-face) !important;
+}
+[${SEGMENT_ATTRIBUTE}="true"][aria-selected="true"] {
+  background: var(--win2k-pressed), var(--win2k-dither) !important;
+}
 
-  /* Progress bars (win2k-progress): sunken thin well with whole 8px highlight blocks. */
-  body[data-theme="win2k"] [role="progressbar"][aria-valuenow] {
-    height: 17px !important;
-    padding: 1px !important;
-    border: var(--win2k-px) solid transparent !important;
-    background: var(--win2k-sunken-thin), var(--sys-face) !important;
-  }
-  body[data-theme="win2k"] [role="progressbar"][aria-valuenow] > div {
-    background: var(--win2k-progress) !important;
-  }
+/* Checkboxes outside menus: sunken box with high-contrast tick. */
+[role="checkbox"]:not([data-menu-item="true"]) > div:first-child {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-window) !important;
+}
+[role="checkbox"]:not([data-menu-item="true"]) > div:first-child ${SVG_ICON} {
+  color: var(--sys-window-text) !important;
+  stroke: var(--sys-window-text) !important;
+}
 
-  /* Menus, comboboxes, popovers, hover cards, command center, switcher, and dialogs: raised window frame. */
-  body[data-theme="win2k"] :is(
-    [role="menu"],
-    [data-menu-surface="true"],
-    [role="listbox"],
-    [data-testid="combobox-desktop-container"],
-    [data-testid="workspace-hover-card"],
-    [data-testid="composer-autocomplete-popover"],
-    [data-testid="command-center-panel"],
-    [data-testid="workspace-switcher-hud"],
-    [${DIALOG_PANEL_ATTRIBUTE}],
-    dialog[open]
-  ) {
-    border: var(--win2k-edge) solid transparent !important;
-    background: var(--win2k-frame), var(--sys-face) !important;
-    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.35) !important;
-    --colors-surface0: var(--sys-face);
-    --colors-surface1: var(--sys-face);
-  }
-  body[data-theme="win2k"] [data-testid="command-center-panel"] {
-    --colors-surface-selected: var(--sys-sel);
-  }
+/* Text fields, search containers, composer, and read-only user prompts: sunken 2px well. */
+[data-testid="message-input-root"] > div > div > div:first-child,
+[${FIELD_ATTRIBUTE}="true"],
+input,
+textarea {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-window) !important;
+  color: var(--sys-window-text) !important;
+}
+:is([data-testid="message-input-root"], [${FIELD_ATTRIBUTE}="true"]) :is(input, textarea) {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--sys-window-text) !important;
+}
+[data-testid="user-message"] {
+  --colors-surface3: var(--sys-window);
+}
+[data-testid="user-message"] > div > div:first-child {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-window) !important;
+}
 
-  /* Dialogs, command center, and workspace switcher carry a Win2K caption bar. */
-  :is([${DIALOG_PANEL_ATTRIBUTE}], [data-testid="command-center-panel"], [data-testid="workspace-switcher-hud"])::before {
-    content: "Paseo";
-    flex: none;
-    height: 18px;
-    padding: 0 4px;
-    font: 700 var(--win2k-font-size) / 18px var(--win2k-font);
-    color: var(--sys-title-text);
-    background: var(--win2k-titlebar);
-  }
+/* Push buttons (win2k-button) and composer primary actions (Send / Stop / Voice Mode). */
+${PUSH},
+${COMPOSER_PRIMARY} {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+${COMPOSER_PRIMARY}:not(:disabled, [aria-disabled="true"]) {
+  outline: var(--win2k-px) solid var(--sys-frame);
+  outline-offset: -1px;
+}
+${COMPOSER_PRIMARY} > div {
+  background: transparent !important;
+  border: 0 !important;
+}
+${COMPOSER_PRIMARY} ${SVG_ICON} {
+  color: var(--sys-text) !important;
+  stroke: var(--sys-text) !important;
+}
+${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${SVG_ICON} {
+  color: var(--sys-gray-text) !important;
+  stroke: var(--sys-gray-text) !important;
+}
+${PUSH}:active:not(:disabled, [aria-disabled="true"]),
+${COMPOSER_PRIMARY}:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--win2k-pressed), var(--sys-face) !important;
+}
+${PUSH}:focus-visible,
+${COMPOSER_PRIMARY}:focus-visible {
+  outline: 1px dotted var(--sys-text) !important;
+  outline-offset: -4px;
+}
+${PUSH} ${TEXT},
+${COMPOSER_PRIMARY} ${TEXT} {
+  color: var(--sys-text) !important;
+}
+${PUSH}:is(:disabled, [aria-disabled="true"]),
+${PUSH}:is(:disabled, [aria-disabled="true"]) ${TEXT},
+${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
+  color: var(--sys-gray-text) !important;
+  text-shadow: 1px 1px var(--sys-hilight);
+}
+body.${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]),
+body.${DARK_CLASS} ${PUSH}:is(:disabled, [aria-disabled="true"]) ${TEXT},
+body.${DARK_CLASS} ${COMPOSER_PRIMARY}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
+  text-shadow: none;
+}
 
-  /* Menu and combobox items: Highlight navy with HighlightText on hover, focus, or selection. */
-  body[data-theme="win2k"] :is(
-    [data-menu-item="true"],
-    [role="menuitem"],
-    [role="option"],
-    [role="menu"] [role="button"]
-  ):not([data-menu-disabled="true"], :disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, [aria-selected="true"]) {
-    background-color: var(--sys-sel) !important;
-    border-color: transparent !important;
-    outline: 0 !important;
-  }
-  body[data-theme="win2k"] :is(
-    [data-menu-item="true"],
-    [role="menuitem"],
-    [role="option"],
-    [role="menu"] [role="button"]
-  ):not([data-menu-disabled="true"], :disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, [aria-selected="true"]) * {
-    color: var(--sys-sel-text) !important;
-    stroke: var(--sys-sel-text);
-  }
+/* Combo-box dropdowns (win2k-select): sunken field with 16px raised drop-down arrow button. */
+${COMBO} {
+  border: var(--win2k-edge) solid transparent !important;
+  padding-right: 22px !important;
+  background: var(--win2k-select), var(--sys-window) !important;
+  color: var(--sys-window-text) !important;
+  box-shadow: none !important;
+}
+${COMBO} ${TEXT} {
+  color: var(--sys-window-text) !important;
+}
+${COMBO} svg.lucide-chevron-down {
+  display: none !important;
+}
+${COMBO}:focus-visible {
+  background: var(--win2k-select-focus), var(--sys-window) !important;
+  outline: 0 !important;
+  color: var(--sys-sel-text) !important;
+}
+${COMBO}:focus-visible ${TEXT} {
+  color: var(--sys-sel-text) !important;
+}
+${COMBO}:is(:disabled, [aria-disabled="true"]) {
+  opacity: 1 !important;
+  background: var(--win2k-select-disabled), var(--sys-face) !important;
+  color: var(--sys-gray-text) !important;
+}
+${COMBO}:is(:disabled, [aria-disabled="true"]) ${TEXT} {
+  color: var(--sys-gray-text) !important;
+}
 
-  /* Tooltips and alerts/toasts (win2k-tooltip / win2k-callout): InfoBk yellow with 1px black frame. */
-  body[data-theme="win2k"] [role="tooltip"],
-  body[data-theme="win2k"] [data-testid="app-toast"] > div,
-  body[data-theme="win2k"] div[role="alert"]:not([data-testid="app-toast"]) {
-    border: var(--win2k-px) solid var(--sys-frame) !important;
-    background: var(--sys-info) !important;
-    color: var(--sys-info-text) !important;
-    box-shadow: none !important;
-  }
-  body[data-theme="win2k"] [role="tooltip"] * {
-    color: var(--sys-info-text) !important;
-  }
+/* Progress bars (win2k-progress): sunken thin well with whole 8px highlight blocks. */
+[role="progressbar"][aria-valuenow] {
+  height: 17px !important;
+  padding: 1px !important;
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken-thin), var(--sys-face) !important;
+}
+[role="progressbar"][aria-valuenow] > div {
+  background: var(--win2k-progress) !important;
+}
+
+/* Menus, comboboxes, popovers, hover cards, command center, switcher, and dialogs: raised window frame. */
+:is(
+  [role="menu"],
+  [data-menu-surface="true"],
+  [role="listbox"],
+  [data-testid="combobox-desktop-container"],
+  [data-testid="workspace-hover-card"],
+  [data-testid="composer-autocomplete-popover"],
+  [data-testid="command-center-panel"],
+  [data-testid="workspace-switcher-hud"],
+  [${DIALOG_PANEL_ATTRIBUTE}],
+  dialog[open]
+) {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-frame), var(--sys-face) !important;
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.35) !important;
+  --colors-surface0: var(--sys-face);
+  --colors-surface1: var(--sys-face);
+}
+[data-testid="command-center-panel"] {
+  --colors-surface-selected: var(--sys-sel);
+}
+
+/* Dialogs, command center, and workspace switcher carry a Win2K caption bar. */
+:is([${DIALOG_PANEL_ATTRIBUTE}], [data-testid="command-center-panel"], [data-testid="workspace-switcher-hud"])::before {
+  content: "Paseo";
+  flex: none;
+  height: 18px;
+  padding: 0 4px;
+  font: 700 var(--win2k-font-size) / 18px var(--win2k-font);
+  color: var(--sys-title-text);
+  background: var(--win2k-titlebar);
+}
+
+/* Menu and combobox items: Highlight with white text and icons on hover, focus, or selection. */
+${MENU_ITEM}:not([data-menu-disabled="true"], :disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, [aria-selected="true"]) {
+  background-color: var(--sys-sel) !important;
+  border-color: transparent !important;
+  outline: 0 !important;
+}
+${MENU_ITEM}:not([data-menu-disabled="true"], :disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, [aria-selected="true"]) ${TEXT} {
+  color: var(--sys-sel-text) !important;
+}
+${MENU_ITEM}:not([data-menu-disabled="true"], :disabled, [aria-disabled="true"]):is(:hover, :focus, :focus-visible, [aria-selected="true"]) ${SVG_ICON} {
+  color: var(--sys-sel-text) !important;
+  stroke: var(--sys-sel-text) !important;
+}
+
+/* Tooltips and alerts/toasts (win2k-tooltip / win2k-callout): InfoBk with 1px frame. */
+[role="tooltip"],
+[data-testid="app-toast"] > div,
+div[role="alert"]:not([data-testid="app-toast"]) {
+  border: var(--win2k-px) solid var(--sys-frame) !important;
+  background: var(--sys-info) !important;
+  color: var(--sys-info-text) !important;
+  box-shadow: none !important;
+}
+[role="tooltip"] ${TEXT} {
+  color: var(--sys-info-text) !important;
 }
 `;
