@@ -123,3 +123,28 @@ Append only. A reversal is a new entry.
     - Added `foregroundExtraMuted`, distinct native `surface3`, and WCAG AA dark `sidebarSelected` in `index.client.ts`.
   - **Docs corrections:** Clarified in `README.md` and `OVERVIEW.md` that `--paseo-ui-font` overrides the UI font with the `win2kcss` stack, that lightweight `:root`/`<head>` observers stay attached for theme switches, that `file-drop-backdrop` carries the raised frame while `split-drop-preview` uses a translucent Highlight tint, and that `root-error-boundary-details` uses a 1px white-bordered `#000080` details box.
 - **Verification:** Rewrote `tests/web.test.ts` with per-test DOM/theme isolation, deterministic fake rAF queue, restored `globalThis`, and regression coverage for every fix. `bun run format`, `bun run lint`, `bun run typecheck` (root, `tests`, and `scripts`), and `bun test` all pass.
+
+
+## 2026-12-27: sync win2kcss 0.14.0 and adopt indeterminate progress, trackbars, etched separators, details, and switcher/splitter polish
+
+- **What:** Synced `client/win2kcss.ts` to `win2kcss` `0.14.0` (`8c67d1c` + rebuilt `dist/`, base 18,281 B, dark 810 B), pulling in whole-device-pixel arrow heads (`--_ah`/`--_aw`/`--_bh`/`--_bw`) for combo boxes and scrollbars, upstream white-stroked 1x and >1x HiDPI `--win2k-cursor-text`, and `@keyframes win2k-walk` from `controls.min.css`. Audited all `win2kcss 0.13.0` and `0.14.0` components (`win2k-progress` indeterminate walking bar, `win2k-trackbar`, `win2k-separator`, `win2k-details`, `win2k-splitter`, `win2k-switcher`, `win2k-expandlist`, `win2k-thumbs`, `win2k-infopane`, `win2k-console`, `win2k-steps`, `win2k-perms`, `win2k-transfer`, `win2k-tip`, `win2k-rebar`, `win2k-calendar`, `win2k-datefield`, `win2k-ip`, `win2k-file`, `win2k-media`, `win2k-gauge`/`win2k-graph`/`win2k-pie`/`win2k-diskmap`/`win2k-partitions`, `win2k-analog`/`win2k-tzmap`, `win2k-screensaver`/`win2k-monitor`, `win2k-mdi`); no upstream components or public tokens were missing for Paseo 0.22+.
+- **Adopted in `client/chrome.ts`:**
+  - Removed the manual 1x dark-mode `--win2k-cursor-text` data URI override in favor of upstream `win2kcss 0.14.0`'s stroked 1x and >1x I-beam cursor.
+  - Aligned tooltip, toast, and alert borders to `var(--sys-info-text)` (matching `win2kcss 0.13.0+`).
+  - Added indeterminate progress bar styling (`[role="progressbar"]:not([aria-valuenow]) > div`) with `@keyframes win2k-walk` gated by `prefers-reduced-motion: no-preference`.
+  - Added `win2k-separator` etched horizontal/vertical rules on `[role="separator"]` and `.enrm-text hr` (with `forced-colors: active` solid borders).
+  - Added `win2k-trackbar` styling on `input[type="range"]` (sunken groove, raised 3D thumb, dithered active/disabled thumb, dotted `:focus-visible`, and native `forced-colors: active` fallback).
+  - Added `win2k-details` styling on `.enrm-text details` and `.enrm-text summary`.
+  - Added `win2k-splitter` `:focus-visible` outline on resize handles and `win2k-switcher` 2px selection outline inside `[data-testid="workspace-switcher-hud"]`.
+- **Who asked:** Marcel W. Wysocki asked to update to the latest `win2kcss`, check which new components to use, and fix any missing components upstream if needed.
+- **Verification:** `bun run format`, `bun run lint`, `bun run typecheck`, and `bun test` all pass.
+
+
+## 2026-12-28: sync win2kcss 0.15.0
+
+- **What:** Synced `client/win2kcss.ts` to `win2kcss` `0.15.0` (`9099922`, base 19,170 B, dark 874 B) and audited all `0.15.0` additions (30 sign-in provider brand icons + `cards` icon, `win2k-startup-foot` notice, `@font-face` `"win2k fallback"` with Tahoma line metrics, `90deg in srgb` title bar and progress gradients, upstream dark-mode 3:1 progress/switch contrast `--_done`, Safari 17px minimum scrollbar thumbs, higher-contrast Firefox `scrollbar-color: var(--sys-gray-text)`, refined `--win2k-tab` bevels, updated forced-colors tokens, and pressed checkbox fill). No upstream components or public tokens were missing for Paseo 0.22+.
+- **Updated in `scripts/sync-win2kcss.ts` & `client/chrome.ts`:**
+  - Updated `scripts/sync-win2kcss.ts` to strip `@media (hover:none),(pointer:coarse){:where(.win2k-accessible){...}}` and match `win2kcss 0.15.0`'s updated Firefox `scrollbar-color` declaration (`--sys-gray-text`).
+  - Removed the custom dark `--win2k-progress` override in `client/chrome.ts` now that upstream `win2kcss 0.15.0` handles 3:1 dark progress contrast via `--_done`; aligned `--w2k-indicator` in dark mode to `color-mix(in srgb, var(--sys-sel) 60%, var(--sys-text))`, updated indeterminate progress bars to `repeating-linear-gradient(90deg in srgb, ...)`, added pressed checkbox `--sys-face` fill on `:active`, and aligned Firefox overlay scrollbar fallback to `var(--sys-gray-text) color-mix(in srgb, var(--sys-hilight) 50%, var(--sys-scrollbar))`.
+- **Who asked:** Marcel W. Wysocki asked to update to the latest `win2kcss`, evaluate new components to adopt, and fix any missing components upstream if needed.
+- **Verification:** `bun run format`, `bun run lint`, `bun run typecheck`, and `bun test` all pass.

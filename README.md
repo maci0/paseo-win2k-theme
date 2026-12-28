@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-A [Paseo](https://paseo.sh) theme plugin built on [win2kcss](https://github.com/maci0/win2kcss) (`0.12.1`) that adds **Windows 2000** (light) and **Windows 2000 Dark** (dark): framed raised windows, gradient title bars, 3D bevels, and the Windows Standard and `win2kcss` dark color schemes.
+A [Paseo](https://paseo.sh) theme plugin built on [win2kcss](https://github.com/maci0/win2kcss) (`0.15.0`) that adds **Windows 2000** (light) and **Windows 2000 Dark** (dark): framed raised windows, gradient title bars, 3D bevels, and the Windows Standard and `win2kcss` dark color schemes.
 
 ![Paseo workspace in the Windows 2000 theme, with a menu open](assets/screenshot-chat.png)
 
@@ -27,8 +27,8 @@ On desktop and web:
 - Title bars use the active caption gradient (`#0a246a` → `#a6caf0` light, `#1c4f7c` → `#3c729a` dark), and switch to the inactive gradient when the sidebar has focus. Settings, New workspace, compact viewports, dialogs, Command Center, and the workspace switcher get caption bars too.
 - Push buttons, caption buttons, window controls, composer primary actions, tabs, menus, hover cards, popovers and dialogs get two-tone 3D bevels. Dropdown triggers become sunken combo boxes with a 16px raised drop-down arrow button; toolbar buttons raise a 1px bevel on hover.
 - Settings sections and the Schedules list render as etched Windows 2000 groupboxes with etched row dividers and raised shortcut keycaps.
-- Explorer, Diff, and Pull Request toolbars use etched toolbar bars and sunken header panes (`win2k-toolbar` / `win2k-mmc-head`), the sidebar footer uses an etched status strip (`win2k-statusbar`), floating zoom bars use raised tool palettes (`win2k-palette`), markdown tables sit in sunken list-view wells with raised column headers (`win2k-table`), file and split drop targets use Win2K drop frames (`win2k-drop` / `win2k-over`), and the fatal crash boundary renders as a Windows 2000 blue screen (`win2k-stop`).
-- Toggle switches sit in a sunken track with a raised thumb; segmented controls sit in a sunken strip with a latched dithered selection; progress bars draw whole 8px highlight blocks inside a sunken well; checkboxes sit in sunken boxes.
+- Explorer, Diff, and Pull Request toolbars use etched toolbar bars and sunken header panes (`win2k-toolbar` / `win2k-mmc-head`), the sidebar footer uses an etched status strip (`win2k-statusbar`), floating zoom bars use raised tool palettes (`win2k-palette`), markdown tables sit in sunken list-view wells with raised column headers (`win2k-table`), markdown `<details>` blocks and separators use etched Win2K dividers (`win2k-details` / `win2k-separator`), file and split drop targets use Win2K drop frames (`win2k-drop` / `win2k-over`), and the fatal crash boundary renders as a Windows 2000 blue screen (`win2k-stop`).
+- Toggle switches sit in a sunken track with a raised thumb; segmented controls sit in a sunken strip with a latched dithered selection; progress bars draw whole 8px highlight blocks inside a sunken well (plus walking blocks for indeterminate bars); range sliders use sunken grooves with raised 3D thumbs (`win2k-trackbar`); checkboxes sit in sunken boxes.
 - Text fields, search containers, the composer, code blocks and your prompts are sunken wells.
 - Selected sidebar rows, settings items, command center rows, menu items and text selection use Highlight with white text; tooltips and alerts use InfoBk (`#ffffe1` light, `#3b3a24` dark) with a 1px frame.
 - 16px scrollbars with arrow buttons on the dithered track (replacing the rounded overlay pill), the arrow, hand, I-beam and resize cursors, square corners, and Tahoma where installed.
@@ -69,7 +69,7 @@ Neither [client/win2kcss.ts](client/win2kcss.ts) nor [client/chrome.ts](client/c
 ## Limits
 
 - The chrome hooks into Paseo's `data-testid` names and ARIA roles. Built and tested against the Paseo 0.22.4 web UI in Chromium; a Paseo update that renames those can drop parts of it until this plugin follows.
-- Interface text sets `--paseo-ui-font` to the `win2kcss` font stack (Tahoma first, then Microsoft Sans Serif, DejaVu Sans Condensed, Noto Sans, Liberation Sans, and sans-serif), overriding the interface font setting even when Tahoma is not installed.
+- Interface text sets `--paseo-ui-font` to the `win2kcss` font stack (Tahoma first, then Microsoft Sans Serif, `win2k fallback` with Tahoma line metrics over DejaVu Sans Condensed / Noto Sans / Liberation Sans, and sans-serif), overriding the interface font setting even when Tahoma is not installed.
 - Light-mode secondary text uses ButtonDkShadow (`#404040`), not GrayText (`#808080`): GrayText on ButtonFace is 2.6:1, too faint to read.
 - Generic dialogs and overlays without their own header title show "Paseo" in the caption bar.
 

@@ -131,10 +131,8 @@ body[data-theme="win2k"] {
 body.${DARK_CLASS} {
   --w2k-disabled-shadow: none;
   --w2k-code-border: color-mix(in srgb, var(--sys-hilight) 45%, transparent);
-  --w2k-indicator: #63a4db;
-  --win2k-progress: repeating-linear-gradient(90deg, var(--w2k-indicator) 0 8px, #0000 0 calc(8px + var(--win2k-edge))) 0 0 / round(down, 100% + var(--win2k-edge), calc(8px + var(--win2k-edge))) 100% no-repeat;
-  /* White-filled, black-halved I-beam so the text cursor stays visible on #1b1e22 dark inputs. */
-  --win2k-cursor-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h3l1 1 1-1h3v1H6L5 3v11l1 1h3v1H6l-1-1-1 1H1v-1h2l1-1V3L3 2H1z' fill='%23fff' stroke='%23000' paint-order='stroke' stroke-width='2'/%3E%3C/svg%3E") 5 8, text;
+  /* Matches win2kcss 0.15.0 dark-mode 3:1 progress/switch contrast on --sys-face. */
+  --w2k-indicator: color-mix(in srgb, var(--sys-sel) 60%, var(--sys-text));
 }
 
 /* Square corners everywhere while this stylesheet is mounted, except circular radio buttons. */
@@ -159,7 +157,7 @@ body.${DARK_CLASS} {
   @supports not selector(::-webkit-scrollbar) {
     [data-overlay-scrollbar="true"] {
       scrollbar-width: auto !important;
-      scrollbar-color: var(--sys-face) var(--sys-scrollbar) !important;
+      scrollbar-color: var(--sys-gray-text) color-mix(in srgb, var(--sys-hilight) 50%, var(--sys-scrollbar)) !important;
     }
   }
 }
@@ -198,6 +196,27 @@ body.${DARK_CLASS} {
   [data-testid="pr-pane-split-handle"][aria-orientation="horizontal"] {
     cursor: var(--win2k-cursor-ns) !important;
   }
+}
+
+/* Splitters (win2k-splitter): keyboard focus outline on resizable pane handles. */
+[data-testid="left-sidebar-resize-handle"]:focus-visible,
+[data-testid="workspace-split-resize-handle"]:focus-visible,
+[data-testid="pr-pane-split-handle"]:focus-visible {
+  outline: 1px dotted var(--sys-text) !important;
+  outline-offset: -1px;
+}
+
+/* Etched separators (win2k-separator) in menus, toolbars, and markdown content. */
+[role="separator"]:not([aria-orientation="vertical"]),
+.enrm-text hr {
+  border: 0 !important;
+  height: var(--win2k-edge) !important;
+  background: var(--win2k-etched-h) !important;
+}
+[role="separator"][aria-orientation="vertical"] {
+  border: 0 !important;
+  width: var(--win2k-edge) !important;
+  background: var(--win2k-etched-v) !important;
 }
 
 /* Desktop: desktop color shows between the raised sidebar and main window frames. */
@@ -521,6 +540,20 @@ ${list(join([`[data-testid^="shortcut-row-"] [${KBD_ATTRIBUTE}="true"]`], TEXT_T
 .enrm-text tbody tr:last-child td {
   border-bottom: 0 !important;
 }
+/* Markdown disclosure blocks (win2k-details): etched divider with crisp summary focus ring. */
+.enrm-text details {
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-etched), var(--sys-face) !important;
+  padding: 6px 8px !important;
+}
+.enrm-text summary {
+  color: var(--sys-text) !important;
+  font-weight: 700 !important;
+}
+.enrm-text summary:focus-visible {
+  outline: 1px dotted var(--sys-text) !important;
+  outline-offset: 2px;
+}
 [data-testid="tool-call-group"] > div:first-child,
 [data-testid="tool-call-badge"] > div:first-child {
   border: var(--win2k-px) solid transparent !important;
@@ -615,10 +648,13 @@ ${list(join([`[${SEGMENT_ATTRIBUTE}="true"]`], SVG_TAGS))} {
   outline-offset: -3px;
 }
 
-/* Checkboxes outside menus: sunken box with high-contrast tick and indeterminate/disabled states. */
+/* Checkboxes outside menus: sunken box with high-contrast tick and pressed/indeterminate/disabled states. */
 [role="checkbox"]:not([data-menu-item="true"]) > div:first-child {
   border: var(--win2k-edge) solid transparent !important;
   background: var(--win2k-sunken), var(--sys-window) !important;
+}
+[role="checkbox"]:active${NOT_DISABLED}:not([data-menu-item="true"]) > div:first-child {
+  background: var(--win2k-sunken), var(--sys-face) !important;
 }
 [role="checkbox"][aria-checked="mixed"]:not([data-menu-item="true"]) > div:first-child {
   background: var(--win2k-sunken), var(--win2k-dither) !important;
@@ -695,7 +731,7 @@ textarea[aria-invalid="true"] {
 [role="tooltip"],
 [data-testid="app-toast"] > div,
 div[role="alert"]:not([data-testid="app-toast"], :empty) {
-  border: var(--win2k-px) solid var(--sys-frame) !important;
+  border: var(--win2k-px) solid var(--sys-info-text) !important;
   background: var(--sys-info) !important;
   color: var(--sys-info-text) !important;
   box-shadow: none !important;
@@ -798,8 +834,8 @@ ${list(join(states([COMBO], DISABLED_STATES), SVG_TAGS))} {
   stroke: var(--sys-gray-text) !important;
 }
 
-/* Progress bars (win2k-progress): sunken thin well with whole 8px highlight blocks. */
-[role="progressbar"][aria-valuenow] {
+/* Progress bars (win2k-progress): sunken thin well with whole 8px highlight blocks or walking indeterminate blocks. */
+[role="progressbar"] {
   height: 17px !important;
   padding: 1px !important;
   border: var(--win2k-px) solid transparent !important;
@@ -807,6 +843,60 @@ ${list(join(states([COMBO], DISABLED_STATES), SVG_TAGS))} {
 }
 [role="progressbar"][aria-valuenow] > div {
   background: var(--win2k-progress) !important;
+}
+[role="progressbar"]:not([aria-valuenow]) > div {
+  width: 100% !important;
+  height: 100% !important;
+  background: repeating-linear-gradient(90deg in srgb, var(--w2k-indicator) 0 8px, #0000 0 10px) 50% 0 / 28px 100%
+    no-repeat !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [role="progressbar"]:not([aria-valuenow]) > div {
+    animation: win2k-walk 2.4s steps(24) infinite !important;
+  }
+}
+
+/* Range sliders (win2k-trackbar): sunken 4px groove and raised 3D thumb. */
+input[type="range"] {
+  appearance: none !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+input[type="range"]:focus-visible {
+  outline: 1px dotted var(--sys-text) !important;
+  outline-offset: 2px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px !important;
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-face) !important;
+}
+input[type="range"]::-moz-range-track {
+  height: 4px !important;
+  border: var(--win2k-px) solid transparent !important;
+  background: var(--win2k-sunken), var(--sys-face) !important;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none !important;
+  width: 11px !important;
+  height: 21px !important;
+  margin-top: -9px !important;
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 11px !important;
+  height: 21px !important;
+  border: var(--win2k-edge) solid transparent !important;
+  background: var(--win2k-raised), var(--sys-face) !important;
+}
+input[type="range"]:active::-webkit-slider-thumb,
+input[type="range"]:disabled::-webkit-slider-thumb {
+  background: var(--win2k-raised), var(--win2k-dither) !important;
+}
+input[type="range"]:active::-moz-range-thumb,
+input[type="range"]:disabled::-moz-range-thumb {
+  background: var(--win2k-raised), var(--win2k-dither) !important;
 }
 
 /* Menus, comboboxes, popovers, hover cards, command center, switcher, and dialogs: raised window frame. */
@@ -834,6 +924,12 @@ dialog[open] {
 }
 [data-testid="command-center-panel"] {
   --colors-surface-selected: var(--sys-sel);
+}
+/* Alt+Tab style selection frame inside the workspace switcher HUD (win2k-switcher). */
+[data-testid="workspace-switcher-hud"] [aria-selected="true"],
+[data-testid="workspace-switcher-hud"] [aria-current]:not([aria-current="false"]) {
+  outline: 2px solid var(--w2k-indicator) !important;
+  outline-offset: -2px;
 }
 
 /* Dialogs, command center, and workspace switcher carry a Win2K caption bar. */
@@ -938,7 +1034,7 @@ ${list(join([`[data-testid="root-error-boundary-reload"]`], SVG_TAGS))} {
   [role="switch"] [data-switch-track="true"],
   [role="switch"] [data-switch-track="true"] > div,
   [role="checkbox"]:not([data-menu-item="true"]) > div:first-child,
-  [role="progressbar"][aria-valuenow],
+  [role="progressbar"],
   [${FIELD_ATTRIBUTE}="true"],
   ${TEXT_INPUT},
   textarea,
@@ -958,9 +1054,17 @@ ${list(join([`[data-testid="root-error-boundary-reload"]`], SVG_TAGS))} {
   [data-testid="root-error-boundary-details"],
   [data-testid="root-error-boundary-reload"],
   .enrm-text pre,
+  .enrm-text details,
   .enrm-text table,
   .enrm-text th {
     border-color: ButtonBorder !important;
+  }
+  [role="separator"]:not([aria-orientation="vertical"]),
+  .enrm-text hr {
+    border-top: 1px solid ButtonBorder !important;
+  }
+  [role="separator"][aria-orientation="vertical"] {
+    border-left: 1px solid ButtonBorder !important;
   }
   ${TAB} {
     border: 1px solid ButtonBorder !important;
@@ -972,7 +1076,7 @@ ${list(join([`[data-testid="root-error-boundary-reload"]`], SVG_TAGS))} {
     color: HighlightText !important;
     border-color: Highlight !important;
   }
-  [role="progressbar"][aria-valuenow] > div {
+  [role="progressbar"] > div {
     background-color: Highlight !important;
     forced-color-adjust: none;
   }
@@ -982,6 +1086,9 @@ ${list(join([`[data-testid="root-error-boundary-reload"]`], SVG_TAGS))} {
   ${COMBO}:focus-visible {
     outline: 2px solid Highlight !important;
     color: FieldText !important;
+  }
+  input[type="range"] {
+    appearance: auto !important;
   }
 }
 `;

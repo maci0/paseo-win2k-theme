@@ -209,8 +209,16 @@ test("injects fast, accessible win2kcss + chrome CSS and toggles light/dark stat
   expect(css).toContain("--win2k-select-disabled");
   expect(css).toContain("--win2k-tab");
   expect(css).toContain("--win2k-progress");
+  expect(css).toContain("@keyframes win2k-walk");
   expect(css).toContain("--win2k-menu-delay");
   expect(css).toContain("--win2k-menu-slide");
+  expect(css).toContain("var(--_aw) var(--_ah)");
+  expect(css).toContain("paint-order='stroke' stroke-width='2'");
+  expect(css).toContain('[role="progressbar"]:not([aria-valuenow]) > div');
+  expect(css).toContain('[role="separator"]:not([aria-orientation="vertical"])');
+  expect(css).toContain('input[type="range"]::-webkit-slider-thumb');
+  expect(css).toContain(".enrm-text details");
+  expect(css).toContain('[data-testid="workspace-switcher-hud"] [aria-selected="true"]');
   expect(css).toContain(".enrm-text table");
   expect(css).toContain('[data-testid="root-error-boundary"]');
   expect(css).toContain('[data-testid="file-drop-backdrop"]');
@@ -218,7 +226,11 @@ test("injects fast, accessible win2kcss + chrome CSS and toggles light/dark stat
   expect(css).toContain("--sys-face:#d4d0c8");
   expect(css).toContain(".win2k-dark");
   expect(css).toContain("@media (forced-colors: active)");
-  expect(css).toContain("body[data-theme=win2k]{scrollbar-color:var(--sys-face)");
+  expect(css).toContain("@font-face{font-family:win2k fallback;");
+  expect(css).toContain("90deg in srgb");
+  expect(css).toContain("min-width:17px;min-height:17px");
+  expect(css).toContain("--_done:");
+  expect(css).toContain("body[data-theme=win2k]{scrollbar-color:var(--sys-gray-text)");
   expect(css).not.toContain(":root{scrollbar-color:");
   expect(css).toContain('[aria-current]:not([aria-current="false"])');
   expect(css).toContain('[stroke]:not([stroke="none"])');
@@ -251,11 +263,11 @@ test("injects fast, accessible win2kcss + chrome CSS and toggles light/dark stat
     if (ch === "{") {
       const header = buf.trim();
       buf = "";
-      if (header.startsWith("@")) {
+      if (header.startsWith("@") && !header.startsWith("@font-face")) {
         inDecl = false;
       } else {
         inDecl = true;
-        if (header) selectors.push(header);
+        if (header && !header.startsWith("@font-face")) selectors.push(header);
       }
       continue;
     }

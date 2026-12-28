@@ -139,6 +139,7 @@ const rawDark = (await Bun.file(path.join(win2kRoot, "dist/css/dark.min.css")).t
 // Blink never drops token blocks into universal_rules_ or duplicates custom properties on <body>.
 // Strip unused .win2k-accessible and .win2k-accurate modifier blocks that Paseo never toggles.
 let tokens = rawTokens;
+tokens = stripRuleByPrefix(tokens, "@media (hover:none),(pointer:coarse){:where(.win2k-accessible){");
 tokens = stripRuleByPrefix(tokens, "@media (pointer:coarse){:where(.win2k-accessible){");
 tokens = stripRuleByPrefix(tokens, ":where(.win2k-accessible){");
 tokens = stripRuleByPrefix(tokens, ":where(.win2k-accurate){");
@@ -162,6 +163,7 @@ const tabAndProgressTokens = replaceAllExact(
   ":where(:root){",
   "tabAndProgressTokens",
 );
+const walkKeyframes = extractRule(controls, "background-position-x:", "@keyframes win2k-walk{");
 
 // Simplify selection, scrollbar, cursor, and dark-mode selectors since the <style> element
 // is only attached to document.head while a Windows 2000 theme is selected.
@@ -173,7 +175,7 @@ const selectionRule = replaceAllExact(
   "selectionRule",
 );
 
-const rawFirefoxScrollbar = extractRule(core, "scrollbar-color:var(--sys-face)", "@supports not selector");
+const rawFirefoxScrollbar = extractRule(core, "scrollbar-color:var(--sys-", "@supports not selector");
 // Target body[data-theme=win2k] so dark-mode scrollbars in Firefox resolve .win2k-dark tokens.
 const firefoxScrollbar = replaceAllExact(
   rawFirefoxScrollbar,
@@ -231,7 +233,7 @@ const darkTokens = extractRule(rawDark, "--sys-face:", ":where(.win2k-dark){");
 const darkColorScheme = extractRule(rawDark, "color-scheme:dark", ".win2k-dark{");
 const banner = `/*! win2kcss ${pkg.version} | MIT | https://github.com/maci0/win2kcss */\n`;
 const dark = `${banner}@media (forced-colors:none){${darkTokens}${darkColorScheme}}`;
-const base = `${banner}${tokens}${selectTokens}${tabAndProgressTokens}${selectionRule}${webkitScrollbars}${firefoxScrollbar}${cursors}`;
+const base = `${banner}${tokens}${selectTokens}${tabAndProgressTokens}${walkKeyframes}${selectionRule}${webkitScrollbars}${firefoxScrollbar}${cursors}`;
 
 assertBalancedCss("base", base);
 assertBalancedCss("dark", dark);
